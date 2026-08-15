@@ -1,0 +1,579 @@
+"""TTY mode management combining cursor, mouse, paste, and screen control."""
+from std import sys
+
+from mist.color import AnyColor, RGBColor
+from termctl.terminal.paste import disable_bracketed_paste, enable_bracketed_paste
+from termctl.terminal.cursor import (
+    clear_screen,
+    cursor_back,
+    cursor_down,
+    cursor_forward,
+    cursor_up,
+    hide_cursor,
+    move_cursor,
+    restore_cursor_position,
+    save_cursor_position,
+    set_cursor_color,
+    show_cursor,
+)
+from termctl.terminal.mouse import (
+    disable_mouse,
+    disable_mouse_hilite,
+    disable_mouse_press,
+    enable_mouse,
+    enable_mouse_hilite,
+    enable_mouse_press,
+)
+from termctl.terminal.query import get_background_color, get_terminal_size
+from termctl.terminal.screen import (
+    enable_alternate_screen,
+    disable_alternate_screen,
+    change_scrolling_region,
+    reset_scrolling_region,
+    reset_terminal,
+    restore_screen,
+    save_screen,
+    set_background_color,
+    set_foreground_color,
+    set_window_title,
+    clear_lines,
+)
+from termios.c import LocalFlag
+
+from termios import Termios, WhenOption, set_cbreak, set_raw, tcgetattr, tcsetattr
+
+
+# TTY State modes
+@fieldwise_init
+struct Mode(Copyable, Equatable, Writable):
+    """TTY state modes for terminal operations."""
+
+    var value: String
+    """TTY state mode for terminal operations."""
+    comptime RAW = Self("RAW")
+    """Raw mode for terminal input."""
+    comptime CBREAK = Self("CBREAK")
+    """Cbreak mode for terminal input."""
+    comptime NONE = Self("NONE")
+    """No special mode for terminal input. Does not change the terminal state."""
+
+    def __eq__(self, other: Self) -> Bool:
+        """Check if two modes are equal.
+
+        Args:
+            other: The other mode to compare with.
+
+        Returns:
+            True if the modes are equal, False otherwise.
+        """
+        return self.value == other.value
+
+
+@fieldwise_init
+struct Direction(Equatable, ImplicitlyCopyable):
+    """Direction values for cursor movement."""
+
+    var value: UInt8
+    """The numeric value representing the direction."""
+    comptime UP = Self(0)
+    """Direction value for moving the cursor up."""
+    comptime DOWN = Self(1)
+    """Direction value for moving the cursor down."""
+    comptime LEFT = Self(2)
+    """Direction value for moving the cursor left."""
+    comptime RIGHT = Self(3)
+    """Direction value for moving the cursor right."""
+    comptime UP_LEFT = Self(4)
+    """Direction value for moving the cursor up and left."""
+    comptime UP_RIGHT = Self(5)
+    """Direction value for moving the cursor up and right."""
+    comptime DOWN_LEFT = Self(6)
+    """Direction value for moving the cursor down and left."""
+    comptime DOWN_RIGHT = Self(7)
+    """Direction value for moving the cursor down and right."""
+
+    def __eq__(self, other: Self) -> Bool:
+        """Check if two directions are equal.
+
+        Args:
+            other: The other direction to compare with.
+
+        Returns:
+            True if the directions are equal, False otherwise.
+        """
+        return self.value == other.value
+
+    def __str__(self) -> String:
+        """Return a string representation of the direction.
+
+        Returns:
+            String: The string representation of the direction.
+        """
+        return String(self.value)
+
+
+@fieldwise_init
+struct Area(TrivialRegisterPassable, Writable):
+    """An area in the terminal defined by its row and column length."""
+
+    var columns: UInt16
+    """Number of columns."""
+    var rows: UInt16
+    """Number of rows."""
+
+
+@fieldwise_init
+struct ScrollingRegion(TrivialRegisterPassable, Writable):
+    """The vertical bounds of the terminal's scrolling region."""
+
+    var top: UInt16
+    """The top line of the scrolling region."""
+    var bottom: UInt16
+    """The bottom line of the scrolling region."""
+
+
+@fieldwise_init
+@explicit_destroy("Calling `restore()` is required to restore the original terminal state.")
+struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
+    """Linear struct that owns the terminal state and restores it on destruction.
+
+    Constructing a `TTY` captures the current terminal attributes and applies
+    `mode`. Every terminal feature toggled through this struct - the alternate
+    screen, cursor visibility, mouse tracking, bracketed paste, and the
+    scrolling region - is tracked and undone by `restore()`, which also puts the
+    terminal attributes back the way they were found.
+
+    `restore()` consumes the value and the compiler requires it to be called, so
+    a terminal cannot be left in raw mode or on the alternate screen by an early
+    return.
+
+    ```mojo
+    from termctl.terminal.tty import TTY, Mode
+
+    def main() raises:
+        var tty = TTY[Mode.RAW]()
+        tty.alt_screen()
+        tty.hide_cursor()
+        # ... draw ...
+        tty^.restore()
+    ```
+
+    It also works as a context manager, where `restore()` runs on block exit.
+    `__enter__` yields a *pointer*, so members are reached through `tty[]`:
+
+    ```mojo
+    def main() raises:
+        with TTY[Mode.RAW]() as tty:
+            tty[].alt_screen()
+            tty[].hide_cursor()
+            # ... draw ...
+    ```
+
+    Parameters:
+        mode: The mode to set for the terminal, e.g., RAW or CBREAK.
+    """
+
+    var fd: FileDescriptor
+    """File descriptor for the terminal."""
+    var original_state: Termios
+    """Original state of the terminal."""
+    var state: Termios
+    """Current state of the terminal."""
+
+    var cursor_hidden: Bool
+    """Flag indicating if the cursor is hidden."""
+    var bracketed_paste: Bool
+    """Flag indicating if bracketed paste mode is enabled."""
+    var tracking_mouse_press: Bool
+    """Flag indicating if mouse press tracking is enabled."""
+    var tracking_mouse: Bool
+    """Flag indicating if mouse tracking is enabled."""
+    var tracking_mouse_hilite: Bool
+    """Flag indicating if mouse hilite tracking is enabled."""
+    var alternate_screen: Bool
+    """Flag indicating if the alternate screen buffer is enabled."""
+    var scrolling_region: Optional[ScrollingRegion]
+    """The scrolling region set through this `TTY`, or None if left at the default."""
+
+    def __init__(out self) raises:
+        """Capture the current terminal state and apply `mode`.
+
+        Raises:
+            Error: If STDIN is not a terminal.
+            Error: If reading or setting the terminal attributes fails.
+        """
+        if not sys.stdin.isatty():
+            raise Error("STDIN is not a terminal.")
+        self.fd = sys.stdin
+        self.original_state = tcgetattr(self.fd)
+        self.state = self.original_state
+        self.cursor_hidden = False
+        self.bracketed_paste = False
+        self.tracking_mouse_press = False
+        self.tracking_mouse = False
+        self.tracking_mouse_hilite = False
+        self.alternate_screen = False
+        self.scrolling_region = None
+
+        comptime if Self.mode == Mode.RAW:
+            self.state = set_raw(self.fd)
+        elif Self.mode == Mode.CBREAK:
+            self.state = set_cbreak(self.fd)
+
+    def restore_original_state(mut self, when: WhenOption = WhenOption.TCSADRAIN) raises:
+        """Restore the original terminal state.
+
+        Args:
+            when: When to apply the changes, e.g., TCSADRAIN.
+
+        Raises:
+            Error: If setting the terminal attributes fails.
+        """
+        tcsetattr(self.fd, when, self.original_state)
+
+    def __enter__(mut self) -> Pointer[Self, origin_of(self)]:
+        """Enter a `with` block, yielding a pointer to this `TTY`.
+
+        A pointer rather than a value: `with` binds `__enter__`'s result by
+        value, so returning `Self` would hand the body a *copy* whose mutations
+        `__exit__` could never see. Copying a pointer preserves the aliasing, so
+        the body and `__exit__` act on the same `TTY`. Access members through it
+        with `tty[]`.
+
+        Returns:
+            A pointer to this `TTY`, valid for the duration of the `with` block.
+        """
+        return Pointer(to=self)
+
+    def __exit__(deinit self) raises:
+        """Leave the `with` block, restoring the terminal.
+
+        Raises:
+            Error: If setting the terminal attributes fails.
+        """
+        self^.restore()
+
+    def restore(deinit self, when: WhenOption = WhenOption.TCSADRAIN) raises:
+        """Undo every terminal change made through this `TTY` and consume it.
+
+        Features are disabled in the reverse order they are typically enabled,
+        and only if this `TTY` turned them on. The terminal attributes captured
+        at construction are restored last, so the escape sequences above are
+        still written under the mode they were issued in.
+
+        Args:
+            when: When to apply the attribute changes, e.g., TCSADRAIN.
+
+        Raises:
+            Error: If setting the terminal attributes fails.
+        """
+        if self.tracking_mouse_hilite:
+            disable_mouse_hilite()
+            self.tracking_mouse_hilite = False
+
+        if self.tracking_mouse:
+            disable_mouse()
+            self.tracking_mouse = False
+
+        if self.tracking_mouse_press:
+            disable_mouse_press()
+            self.tracking_mouse_press = False
+
+        if self.bracketed_paste:
+            disable_bracketed_paste()
+            self.bracketed_paste = False
+
+        if self.scrolling_region:
+            reset_scrolling_region()
+            self.scrolling_region = None
+
+        if self.alternate_screen:
+            disable_alternate_screen()
+            self.alternate_screen = False
+
+        # Show the cursor after leaving the alternate screen, so it is visible
+        # on the buffer the user is left looking at.
+        if self.cursor_hidden:
+            show_cursor()
+            self.cursor_hidden = False
+
+        self.restore_original_state(when)
+
+    def set_attribute(mut self, optional_actions: WhenOption) raises -> None:
+        """Set the terminal attributes.
+
+        Args:
+            optional_actions: When to apply the changes, e.g., TCSADRAIN.
+
+        Raises:
+            Error: If setting the terminal attribute fails.
+        """
+        tcsetattr(self.fd, optional_actions, self.state)
+
+    def disable_echo(mut self) raises -> None:
+        """Disable echoing of characters in the terminal.
+
+        Raises:
+            Error: If setting the terminal attribute fails.
+        """
+        self.state.c_lflag &= ~LocalFlag.ECHO.value
+        self.set_attribute(WhenOption.TCSADRAIN)
+
+    def enable_echo(mut self) raises -> None:
+        """Enable echoing of characters in the terminal.
+
+        Raises:
+            Error: If setting the terminal attribute fails.
+        """
+        self.state.c_lflag |= LocalFlag.ECHO.value
+        self.set_attribute(WhenOption.TCSADRAIN)
+
+    def enable_canonical_mode(mut self) raises -> None:
+        """Enable canonical mode in the terminal.
+
+        Raises:
+            Error: If setting the terminal attribute fails.
+        """
+        self.state.c_lflag |= LocalFlag.ICANON.value
+        self.set_attribute(WhenOption.TCSADRAIN)
+
+    def disable_canonical_mode(mut self) raises -> None:
+        """Disable canonical mode in the terminal.
+
+        Raises:
+            Error: If setting the terminal attribute fails.
+        """
+        self.state.c_lflag &= ~LocalFlag.ICANON.value
+        self.set_attribute(WhenOption.TCSADRAIN)
+
+    def move_cursor(self, row: UInt16, column: UInt16) -> None:
+        """Move the cursor to the specified position.
+
+        Args:
+            row: The row to move the cursor to.
+            column: The column to move the cursor to.
+        """
+        move_cursor(row, column)
+
+    def clear(self) -> None:
+        """Clear the terminal."""
+        clear_screen()
+
+    def hide_cursor(mut self) -> None:
+        """Hide the cursor."""
+        if not self.cursor_hidden:
+            hide_cursor()
+            self.cursor_hidden = True
+
+    def show_cursor(mut self) -> None:
+        """Show the cursor."""
+        if self.cursor_hidden:
+            show_cursor()
+            self.cursor_hidden = False
+
+    def move_cursor[direction: Direction](self, n: UInt16) -> None:
+        """Move the cursor in the specified direction.
+
+        Parameters:
+            direction: The direction to move the cursor in.
+
+        Args:
+            n: The number of lines/columns to move in that direction.
+        """
+        comptime if direction == Direction.UP:
+            cursor_up(n)
+        elif direction == Direction.DOWN:
+            cursor_down(n)
+        elif direction == Direction.LEFT:
+            cursor_back(n)
+        elif direction == Direction.RIGHT:
+            cursor_forward(n)
+        elif direction == Direction.UP_LEFT:
+            cursor_up(n)
+            cursor_back(n)
+        elif direction == Direction.UP_RIGHT:
+            cursor_up(n)
+            cursor_forward(n)
+        elif direction == Direction.DOWN_LEFT:
+            cursor_down(n)
+            cursor_back(n)
+        elif direction == Direction.DOWN_RIGHT:
+            cursor_down(n)
+            cursor_forward(n)
+
+    def set_cursor_color(self, color: AnyColor) -> None:
+        """Set the cursor color.
+
+        Args:
+            color: The color to set for the cursor.
+        """
+        set_cursor_color(color)
+
+    def save_cursor_position(self) -> None:
+        """Save the current cursor position."""
+        save_cursor_position()
+
+    def restore_cursor_position(self) -> None:
+        """Restore the saved cursor position."""
+        restore_cursor_position()
+
+    def clear_lines(self, n: UInt16) -> None:
+        """Clear the specified number of lines.
+
+        Args:
+            n: The number of lines to clear.
+        """
+        clear_lines(n)
+
+    def set_foreground_color(self, color: AnyColor) -> None:
+        """Set the foreground color.
+
+        Args:
+            color: The color to set.
+        """
+        set_foreground_color(color)
+
+    def set_background_color(self, color: AnyColor) -> None:
+        """Set the background color.
+
+        Args:
+            color: The color to set.
+        """
+        set_background_color(color)
+
+    def background_color(self) raises -> RGBColor:
+        """Query the terminal for the current background color of the terminal.
+
+        Raises:
+            Error: If querying the terminal for the background color fails.
+
+        Returns:
+            The RGBColor representing the current background color.
+        """
+        return get_background_color()
+
+    def restore_screen(self) -> None:
+        """Restore the screen to its previous state."""
+        restore_screen()
+
+    def save_screen(self) -> None:
+        """Save the current screen state."""
+        save_screen()
+
+    def alt_screen(mut self) -> None:
+        """Switch to the alternate screen buffer."""
+        if not self.alternate_screen:
+            enable_alternate_screen()
+            self.alternate_screen = True
+
+    def exit_alt_screen(mut self) -> None:
+        """Exit the alternate screen buffer."""
+        if self.alternate_screen:
+            disable_alternate_screen()
+            self.alternate_screen = False
+
+    def change_scrolling_region(mut self, top: UInt16, bottom: UInt16) -> None:
+        """Change the scrolling region of the terminal.
+
+        The region is recorded so `restore()` can reset it to the full screen.
+
+        Args:
+            top: The top line of the scrolling region.
+            bottom: The bottom line of the scrolling region.
+        """
+        change_scrolling_region(top, bottom)
+        self.scrolling_region = ScrollingRegion(top=top, bottom=bottom)
+
+    def set_window_title(self, title: StringSlice) -> None:
+        """Set the terminal window title.
+
+        Args:
+            title: The title to set for the terminal window.
+        """
+        set_window_title(title)
+
+    def enable_bracketed_paste(mut self) -> None:
+        """Enable bracketed paste mode."""
+        if not self.bracketed_paste:
+            enable_bracketed_paste()
+            self.bracketed_paste = True
+
+    def disable_bracketed_paste(mut self) -> None:
+        """Disable bracketed paste mode."""
+        if self.bracketed_paste:
+            disable_bracketed_paste()
+            self.bracketed_paste = False
+
+    def enable_mouse_press(mut self) -> None:
+        """Enable mouse press tracking."""
+        if not self.tracking_mouse_press:
+            enable_mouse_press()
+            self.tracking_mouse_press = True
+
+    def disable_mouse_press(mut self) -> None:
+        """Disable mouse press tracking."""
+        if self.tracking_mouse_press:
+            disable_mouse_press()
+            self.tracking_mouse_press = False
+
+    def enable_mouse(mut self) -> None:
+        """Enable mouse tracking."""
+        if not self.tracking_mouse:
+            enable_mouse()
+            self.tracking_mouse = True
+
+    def disable_mouse(mut self) -> None:
+        """Disable mouse tracking."""
+        if self.tracking_mouse:
+            disable_mouse()
+            self.tracking_mouse = False
+
+    def enable_mouse_hilite(mut self) -> None:
+        """Enable mouse hilite tracking."""
+        if not self.tracking_mouse_hilite:
+            enable_mouse_hilite()
+            self.tracking_mouse_hilite = True
+
+    def disable_mouse_hilite(mut self) -> None:
+        """Disable mouse hilite tracking."""
+        if self.tracking_mouse_hilite:
+            disable_mouse_hilite()
+            self.tracking_mouse_hilite = False
+
+    def terminal_size(self) raises -> Area:
+        """Get the current terminal size.
+
+        Raises:
+            Error: If querying the terminal for terminal size fails.
+
+        Returns:
+            An Area representing the current terminal size.
+        """
+        var dimensions = get_terminal_size()
+        return Area(columns=dimensions[0], rows=dimensions[1])
+
+    def write_bytes[origin: ImmOrigin, //](mut self, bytes: Span[Byte, origin]) -> None:
+        """Write bytes to the terminal.
+
+        Args:
+            bytes: The bytes to write to the terminal.
+        """
+        self.fd.write_bytes(bytes)
+
+    def write[*Ts: Writable](mut self, *args: *Ts) -> None:
+        """Write to the terminal.
+
+        All arguments are accumulated into one buffer and emitted with a single
+        write, rather than one write syscall per argument.
+
+        Parameters:
+            Ts: The types of the arguments to write.
+
+        Args:
+            args: The arguments to write to the terminal.
+        """
+        var buffer = String()
+        comptime length = args.__len__()
+        comptime for i in range(length):
+            args[i].write_to(buffer)
+        self.fd.write_bytes(buffer.as_bytes())
