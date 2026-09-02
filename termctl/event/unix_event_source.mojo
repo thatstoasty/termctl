@@ -238,7 +238,8 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         """
         var poll_timeout = PollTimeout(timeout)
         while True:
-            if var buffered_event := self.parser.next():
+            var buffered_event = self.parser.next()
+            if buffered_event:
                 return buffered_event^
 
             var remaining_timeout = poll_timeout.leftover()
@@ -271,7 +272,8 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
                     read_count.value() == TTY_BUFFER_SIZE,
                 )
 
-                if var event := self.parser.next():
+                var event = self.parser.next()
+                if event:
                     return event^
         return None
 

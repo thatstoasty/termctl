@@ -35,7 +35,7 @@ There's two ways to build `termctl` from source: directly from the Git repositor
 Run the following commands in your terminal:
 
 ```bash
-pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.1.0" && pixi install
+pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.1.3" && pixi install
 ```
 
 #### Building from source: Local
