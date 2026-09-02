@@ -22,7 +22,7 @@ format = [{ task = "mojo_format" }]
 
 [package]
 name = "termctl"
-version = "0.1.1"
+version = "0.1.2"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.*" }
@@ -34,11 +34,11 @@ mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
 
 [package.host-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
 
 [package.build-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
 
 [package.run-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
