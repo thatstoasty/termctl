@@ -20,32 +20,27 @@ lint_docs = "mojo doc --Werror --diagnose-missing-doc-strings -o /dev/null ./ter
 mojo_format = "mojo format termctl --line-length 120"
 format = [{ task = "mojo_format" }]
 
-# Build and publish
-build = { cmd = "pixi build -o ." }
-publish = { cmd = "find . -name 'termctl-*.conda' | xargs pixi upload https://prefix.dev/api/v1/upload/mojo-community" }
-build_and_publish = [{ task = "build" }, { task = "publish" }]
-
 [package]
 name = "termctl"
-version = "0.1.0"
+version = "0.1.1"
 
 [package.build]
-backend = { name = "pixi-build-mojo", version = "0.1.*" }
+backend = { name = "pixi-build-mojo", version = "0.*" }
 
 [dependencies]
 mojo = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.1" }
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
 
 [package.host-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.1" }
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
 
 [package.build-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
 
 [package.run-dependencies]
 mojo-compiler = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.1" }
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
