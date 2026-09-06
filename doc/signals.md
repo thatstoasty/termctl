@@ -44,7 +44,8 @@ into one, because what matters is that the size changed, not how often.
 
 The size itself comes from `terminal_size`, an `ioctl` rather than a query, so
 reading it costs no round trip and does not compete with the event reader for
-input.
+input. `get_terminal_size` is built on the same call, and only falls back to
+querying the terminal when no standard descriptor is one.
 
 ## Termination: restoring in the handler
 
@@ -98,6 +99,9 @@ the general mechanism is the least valuable of the three, and nobody is asking
 - **Previous handlers are not preserved.** Arming replaces whatever was
   handling these signals, and disarming leaves the handler installed but inert
   rather than putting the old one back. Both need `sigaction`.
-- **`get_terminal_size` in `query.mojo` reads from standard input.** It
-  predates `terminal_size` and will steal input from a running event loop.
-  Prefer the `ioctl`.
+- **Falling back to the ANSI query still reads standard input.**
+  `get_terminal_size` asks the kernel first and only queries the terminal when
+  no standard descriptor is one, but that fallback needs raw mode and exclusive
+  access to the input stream. Reaching it while an event loop is running
+  consumes whatever the user has typed -- and, since the keystroke does not
+  match the expected reply, raises rather than merely losing it.
