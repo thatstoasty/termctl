@@ -3,7 +3,9 @@ from std.memory import MutPointer
 from std.sys import stdin
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
-from termctl.terminal.suspend import RESUME_BYTE, SUSPEND_BYTE, SuspendWatcher, _state
+from std.sys import CompilationTarget
+
+from termctl.terminal.suspend import RESUME_BYTE, SIGCONT, SIGTSTP, SUSPEND_BYTE, SigAction, SuspendWatcher, _state
 
 
 def _write(descriptor: FileDescriptor, byte: UInt8):
@@ -69,6 +71,31 @@ def test_arming_and_retiring() raises:
 
     watcher^.__deinit__()
     assert_false(_state()[].armed)
+
+
+def test_signal_numbers_match_the_platform() raises:
+    # These differ, and getting them wrong installs a handler for the wrong
+    # signal -- which fails silently rather than loudly.
+    if CompilationTarget.is_macos():
+        assert_equal(SIGTSTP, 18)
+        assert_equal(SIGCONT, 19)
+    else:
+        assert_equal(SIGTSTP, 20)
+        assert_equal(SIGCONT, 18)
+
+
+def test_sigaction_layout_matches_the_platform() raises:
+    # `struct sigaction` is 16 bytes on macOS with a 32-bit mask, and 152 on
+    # Linux with a 1024-bit mask plus a trailing restorer.
+    var action = SigAction()
+    action.set_flags(0xDEAD_BEEF)
+
+    var bytes = Pointer(to=action).unsafe_bitcast[UInt8]()
+    var expected_offset = 12 if CompilationTarget.is_macos() else 136
+
+    var word = bytes.unsafe_offset(expected_offset).unsafe_bitcast[UInt32]()[]
+    assert_equal(word, 0xDEAD_BEEF)
+    assert_equal(action.flags(), 0xDEAD_BEEF)
 
 
 def main() raises:

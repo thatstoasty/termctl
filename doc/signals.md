@@ -142,8 +142,37 @@ Note that `signal` and `sigaction` install different addresses for the same
 function -- four bytes apart -- and both work. A handler installed through
 `sigaction` round-trips exactly.
 
+### Platform differences
+
+`struct sigaction` is not the same shape on both platforms, and neither are the
+signal numbers. Only the handler and the flags are ever set here, so everything
+after the handler is kept as raw bytes and only the flags offset changes:
+
+| | macOS | Linux |
+| --- | --- | --- |
+| `struct sigaction` | 16 bytes | 152 bytes |
+| `sa_mask` | 32 bits | 1024 bits |
+| flags offset | 12 | 136 |
+| trailing | -- | 4 bytes padding, 8-byte `sa_restorer` |
+| `SIGTSTP` | 18 | 20 |
+| `SIGCONT` | 19 | 18 |
+| `SA_RESTART` | `0x2` | `0x10000000` |
+
+`sa_restorer` is left zero: glibc's `sigaction` fills it in, and this calls
+that rather than the raw syscall. `SA_RESTART` never has to be named, since
+dispositions are installed with no flags at all.
+
+The macOS layout is verified against the C header, field by field, and by a
+round trip through the kernel. **The Linux layout is written from the glibc
+definition and has not been run.** `test_sigaction_layout_matches_the_platform`
+pins the flags offset on whichever platform it runs on, so the first Linux run
+will say whether it is right.
+
 ## Known limitations
 
+- **The Linux layout is unverified.** It is taken from glibc's
+  `bits/sigaction.h` and is exercised by a test that has only ever run on
+  macOS.
 - **One registration per process.** The resize pipe and the termination state
   are each a single global slot, so a second watcher replaces the first rather
   than joining it. A registry keyed by signal number would fix this, and is

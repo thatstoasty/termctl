@@ -25,16 +25,20 @@ which is the only thing that knows what it had turned on. That is what the
 from std.ffi import _get_global, c_int, external_call
 from std.memory import ImmPointer, MutPointer
 from std.memory.alloc import unsafe_alloc
+from std.sys import CompilationTarget
 
 from termctl.terminal.termination import CLEANUP_SEQUENCE
 from termios import Termios, WhenOption, tcgetattr
 from termios import c as termios_c
 
 
-comptime SIGTSTP = 18
-"""Terminal stop, as sent by Ctrl+Z."""
-comptime SIGCONT = 19
-"""Continue after a stop."""
+comptime _MACOS = CompilationTarget.is_macos()
+"""Whether this build targets macOS, which differs from Linux throughout here."""
+
+comptime SIGTSTP = 18 if _MACOS else 20
+"""Terminal stop, as sent by Ctrl+Z. The number differs between platforms."""
+comptime SIGCONT = 19 if _MACOS else 18
+"""Continue after a stop. Also numbered differently between platforms."""
 
 comptime SIG_DFL = 0
 """The default disposition, as a null handler."""
@@ -54,30 +58,81 @@ comptime SignalHandlerFn = def(c_int) abi("C") thin
 """A C signal handler. `thin` makes it a plain pointer rather than a closure."""
 
 
-@fieldwise_init
-struct SigAction(ImplicitlyCopyable, Movable):
-    """The macOS `struct sigaction`.
+comptime _TRAILING_BYTES = 8 if _MACOS else 144
+"""Everything after the handler, as raw bytes.
+
+macOS is a 4-byte mask then 4-byte flags. Linux is a 128-byte mask, 4-byte
+flags, 4 bytes of padding, then an 8-byte restorer -- which glibc fills in
+itself, so it is left zero here.
+"""
+
+comptime _FLAGS_OFFSET = 4 if _MACOS else 128
+"""Where the flags sit within the trailing bytes, which is just past the mask."""
+
+
+struct SigAction(Copyable, Movable):
+    """A `struct sigaction`, laid out for the target platform.
+
+    Only the handler and the flags are ever set here, so everything after the
+    handler is kept as raw bytes rather than as named fields. That is what lets
+    one type cover both layouts: macOS is 16 bytes with a 32-bit mask, Linux is
+    152 with a 1024-bit mask and a trailing restorer.
 
     The handler is a plain word rather than a typed pointer so that zero --
     `SIG_DFL` -- is expressible. `Optional[SignalHandlerFn]` is not a nullable
     pointer: its `None` leaves the slot holding whatever was there.
+
+    The handler is a real field rather than part of the byte array so the
+    struct is eight-byte aligned, as the C one is.
     """
 
     var handler: UInt64
     """The handler's address, or zero for the default disposition."""
-    var mask: UInt32
-    """Signals blocked while the handler runs."""
-    var flags: Int32
-    """Disposition flags."""
+    var trailing: InlineArray[UInt8, _TRAILING_BYTES]
+    """The mask, flags, and on Linux the padding and restorer."""
+
+    def __init__(out self, *, copy: Self):
+        """Copies a disposition.
+
+        Args:
+            copy: The disposition to copy.
+        """
+        self.handler = copy.handler
+        self.trailing = InlineArray[UInt8, _TRAILING_BYTES](fill=0)
+        for i in range(_TRAILING_BYTES):
+            self.trailing[i] = copy.trailing[i]
+
+    def __init__(out self, handler: UInt64 = 0):
+        """Creates a disposition with an empty mask and no flags.
+
+        Args:
+            handler: The handler's address, or zero for the default.
+        """
+        self.handler = handler
+        self.trailing = InlineArray[UInt8, _TRAILING_BYTES](fill=0)
+
+    def flags(self) -> UInt32:
+        """Returns the disposition flags.
+
+        Returns:
+            The flags, read from wherever they sit on this platform.
+        """
+        return self.trailing.unsafe_ptr().unsafe_offset(_FLAGS_OFFSET).unsafe_bitcast[UInt32]()[]
+
+    def set_flags(mut self, value: UInt32):
+        """Sets the disposition flags.
+
+        Args:
+            value: The flags to set.
+        """
+        self.trailing.unsafe_ptr().unsafe_offset(_FLAGS_OFFSET).unsafe_bitcast[UInt32]()[] = value
 
 
 @fieldwise_init
 struct _TypedAction(ImplicitlyCopyable, Movable):
-    """Used only to materialise a handler's address."""
+    """Holds a handler so its address can be read out. Never crosses to C."""
 
     var handler: SignalHandlerFn
-    var mask: UInt32
-    var flags: Int32
 
 
 def address_of(handler: SignalHandlerFn) -> UInt64:
@@ -89,7 +144,7 @@ def address_of(handler: SignalHandlerFn) -> UInt64:
     Returns:
         The address, suitable for a `sigaction` handler field.
     """
-    var typed = _TypedAction(handler, 0, 0)
+    var typed = _TypedAction(handler)
     return Pointer(to=typed).unsafe_bitcast[UInt64]()[]
 
 
@@ -130,8 +185,10 @@ def _install(signum: Int, handler: UInt64) -> c_int:
     Returns:
         Zero on success.
     """
-    var wanted = SigAction(handler, 0, 0)
-    var previous = SigAction(0, 0, 0)
+    # Flags are left at zero, which notably excludes SA_RESTART -- whose value
+    # differs between platforms, and which is never wanted here anyway.
+    var wanted = SigAction(handler)
+    var previous = SigAction()
     return _sigaction(c_int(signum), Optional(ImmPointer(to=wanted)), MutPointer(to=previous))
 
 
