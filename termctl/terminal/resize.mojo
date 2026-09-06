@@ -137,14 +137,10 @@ struct ResizeWatcher(Movable):
         var sink = InlineArray[UInt8, 64](uninitialized=True)
         var seen = False
         while True:
-            # Matches the signature `unix_event_source` already declares for
-            # `read`; two declarations of one symbol do not lower.
-            var count = external_call[
-                "read", c_ssize_t, c_int, type_of(sink.unsafe_ptr().unsafe_bitcast[NoneType]()), c_size_t
-            ](
-                c_int(self.read_descriptor.value),
-                sink.unsafe_ptr().unsafe_bitcast[NoneType](),
-                c_size_t(64),
+            # Matches the signature the standard library declares for `read`;
+            # a symbol may only be declared one way per binary.
+            var count = external_call["read", Int](
+                Int(self.read_descriptor.value), sink.unsafe_ptr().unsafe_bitcast[NoneType](), Int(64)
             )
             if count <= 0:
                 return seen

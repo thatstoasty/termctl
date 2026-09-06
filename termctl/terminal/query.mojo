@@ -10,6 +10,7 @@ from std.pathlib import Path
 
 from mist.color import RGBColor
 from termctl.terminal.sgr import BEL, CSI, ESC, OSC, ST
+from termctl.terminal.size import terminal_size
 from termctl.terminal.tty import TTY
 from termctl.terminal.xterm import XTermColor
 from termctl.multiplex.select import select, FileDescriptorBitSet, TimeValue
@@ -365,6 +366,16 @@ comptime TERMINAL_SIZE_SEQUENCE = CSI + "18t"
 def get_terminal_size() raises -> Tuple[UInt16, UInt16]:
     """Returns the size of the terminal.
 
+    Asks the kernel first, through `terminal_size`. That is one syscall, and
+    unlike the query below it reads nothing from the terminal -- so it cannot
+    consume a keystroke out from under a running event loop, and it works while
+    another reader is blocked on standard input.
+
+    The standard descriptors are tried in turn because any one of them may be
+    redirected away from the terminal. Only if none is a terminal does this
+    fall back to asking the terminal itself, which needs raw mode and exclusive
+    access to standard input.
+
     Raises:
         Error: If the terminal does not respond with the expected format.
         Error: Fails to dispatch the terminal size query to the terminal.
@@ -373,6 +384,11 @@ def get_terminal_size() raises -> Tuple[UInt16, UInt16]:
     Returns:
         A tuple containing the number of columns and rows of the terminal.
     """
+    for descriptor in [sys.stdout, sys.stdin, sys.stderr]:
+        var measured = terminal_size(descriptor)
+        if measured:
+            return (measured.value().columns, measured.value().rows)
+
     var result = query(TERMINAL_SIZE_SEQUENCE)
     if not result.startswith("\033[8;"):
         raise Error(t"Unexpected response from terminal: {repr(result)}")

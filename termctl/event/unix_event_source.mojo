@@ -49,7 +49,10 @@ def read[origin: MutOrigin, //](fd: c_int, buf: MutPointer[NoneType, origin], si
     Raises:
         ErrNo: The errno value if the `read()` call fails.
     """
-    var result = external_call["read", c_ssize_t, type_of(fd), type_of(buf), type_of(size)](fd, buf, size)
+    # Declared with the same types the standard library uses for `read`. A
+    # symbol may only be declared one way per binary, and `FileDescriptor.read`
+    # gets there first whenever both are reachable.
+    var result = c_ssize_t(external_call["read", Int](Int(fd), buf, Int(size)))
     if result == -1:
         raise get_errno()
     return result
