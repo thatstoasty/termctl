@@ -80,15 +80,48 @@ cooperation, so it is a self-pipe event -- `Suspend` and `Resume` joining the
 event variant -- combined with handler-side restoration.
 
 This needs `sigaction`, both to re-raise with the default disposition and to
-clear `SA_RESTART`. `struct sigaction` differs between macOS (16 bytes, a
-32-bit mask) and Linux (a 128-byte mask, plus a restorer field), so it should
-be prototyped on both before the rest is built.
+clear `SA_RESTART`. That has now been prototyped on macOS and works; see
+*Calling sigaction* below. `struct sigaction` differs on Linux (a 128-byte
+mask, plus a restorer field), so the layout still needs checking there.
 
 **A general signal API.** Once suspend works, the self-pipe generalises: a
 `SignalWatcher` over a set of signals, the handler writing one byte per signal
 number, `ResizeWatcher` collapsing into a special case. Deliberately last --
 the general mechanism is the least valuable of the three, and nobody is asking
 `termctl` for arbitrary signal delivery yet.
+
+## Calling sigaction
+
+Prototyped on macOS, where all of it works. Four things are easy to get wrong,
+and three of them fail in ways that look like something else entirely.
+
+**A handler type needs `thin`.** `def(c_int) abi("C") thin` is a plain pointer;
+without `thin` the type is a trait, since a bare `def` type admits closures,
+and a trait cannot be a struct field.
+
+**Do not `unsafe_origin_cast` a pointer passed to C.** Casting to an untracked
+origin severs the borrow, so the compiler may destroy the struct before
+`sigaction` reads it. The result is a segfault on signal delivery that looks
+exactly like a bad layout or a bad function pointer. Give the wrapper a generic
+origin parameter and pass the pointer with its real origin instead.
+
+**`Optional[handler]` is not a nullable function pointer.** Its `None` leaves
+the slot holding whatever was there rather than zero, so installing it crashes.
+Where null is meaningful -- `SIG_DFL` -- declare the field as a plain `UInt64`
+and obtain a handler's address by bitcasting a one-off struct that holds it as
+a typed `thin` field.
+
+**Argument names are part of a function type.** `def(signum: Int32)` does not
+coerce to `def(Int32)`.
+
+With those, the three things suspend and resume need are all confirmed:
+clearing `SA_RESTART` (a wait that would have run its full three seconds
+returned in 355ms once a signal arrived), restoring a previously installed
+handler, and setting `SIG_DFL`.
+
+Note that `signal` and `sigaction` install different addresses for the same
+function -- four bytes apart -- and both work. A handler installed through
+`sigaction` round-trips exactly.
 
 ## Known limitations
 
@@ -98,7 +131,8 @@ the general mechanism is the least valuable of the three, and nobody is asking
   worth doing alongside the general API.
 - **Previous handlers are not preserved.** Arming replaces whatever was
   handling these signals, and disarming leaves the handler installed but inert
-  rather than putting the old one back. Both need `sigaction`.
+  rather than putting the old one back. Both are now possible -- see *Calling
+  sigaction* -- and simply have not been done, since nothing yet needs them.
 - **Falling back to the ANSI query still reads standard input.**
   `get_terminal_size` asks the kernel first and only queries the terminal when
   no standard descriptor is one, but that fallback needs raw mode and exclusive
