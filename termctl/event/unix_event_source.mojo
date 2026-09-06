@@ -11,6 +11,9 @@ from termctl.event.parser import parse_event
 from termctl.event.timeout import PollTimeout
 from termctl.multiplex.event import Event as SelectEvent
 from termctl.multiplex.selector import Selector
+from termctl.event.event import Event, Resize
+from termctl.terminal.resize import ResizeWatcher
+from termctl.terminal.size import terminal_size
 from termios.tty import is_terminal_raw
 
 # ============================================================================
@@ -183,6 +186,8 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
     """TTY file descriptor."""
     var selector: Self.T
     """Selector used to multiplex the TTY."""
+    var resize: ResizeWatcher
+    """Makes terminal resizes readable alongside terminal input."""
 
     def __init__(out self, tty: FileDescriptor, var selector: Self.T) raises:
         """Initialize the event source with a specific file descriptor and selector.
@@ -205,6 +210,12 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         self.tty = tty
         self.selector = selector^
         self.selector.register(self.tty, SelectEvent.READ)
+
+        # Resizes arrive as a signal, which a selector cannot wait on. The
+        # watcher turns them into a readable descriptor that can sit in the
+        # same wait as terminal input.
+        self.resize = ResizeWatcher()
+        self.selector.register(self.resize.read_descriptor, SelectEvent.READ)
 
     def __init__(out self, var selector: Self.T) raises:
         """Initialize the event source using stdin and an explicit selector.
@@ -249,7 +260,18 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
             # `leftover()` is None exactly when the caller asked for an
             # indefinite wait, so it passes straight through and the selector
             # blocks in the kernel instead of spinning on a zero timeout.
-            var status = self.selector.select(remaining_timeout).get(self.tty.value)
+            var ready = self.selector.select(remaining_timeout)
+
+            # A resize is reported before pending input, so an application
+            # relayouts before it interprets the keystroke that follows.
+            var resized = ready.get(self.resize.read_descriptor.value)
+            if resized and resized.unsafe_value() & SelectEvent.READ:
+                _ = self.resize.drain()
+                var size = terminal_size(self.tty)
+                if size:
+                    return InternalEvent(Event(Resize(size.value().columns, size.value().rows)))
+
+            var status = ready.get(self.tty.value)
             if not status:
                 continue
 
