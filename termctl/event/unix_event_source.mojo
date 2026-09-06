@@ -11,8 +11,9 @@ from termctl.event.parser import parse_event
 from termctl.event.timeout import PollTimeout
 from termctl.multiplex.event import Event as SelectEvent
 from termctl.multiplex.selector import Selector
-from termctl.event.event import Event, Resize
+from termctl.event.event import Event, Resize, Resume, Suspend
 from termctl.terminal.resize import ResizeWatcher
+from termctl.terminal.suspend import SuspendWatcher
 from termctl.terminal.size import terminal_size
 from termios.tty import is_terminal_raw
 
@@ -191,6 +192,8 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
     """Selector used to multiplex the TTY."""
     var resize: ResizeWatcher
     """Makes terminal resizes readable alongside terminal input."""
+    var suspend: SuspendWatcher
+    """Makes Ctrl+Z safe, and readable alongside terminal input."""
 
     def __init__(out self, tty: FileDescriptor, var selector: Self.T) raises:
         """Initialize the event source with a specific file descriptor and selector.
@@ -219,6 +222,12 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         # same wait as terminal input.
         self.resize = ResizeWatcher()
         self.selector.register(self.resize.read_descriptor, SelectEvent.READ)
+
+        # Ctrl+Z has to restore the terminal before the process stops, which
+        # only a signal handler can do; the pipe is how the application hears
+        # about it afterwards.
+        self.suspend = SuspendWatcher(self.tty)
+        self.selector.register(self.suspend.read_descriptor, SelectEvent.READ)
 
     def __init__(out self, var selector: Self.T) raises:
         """Initialize the event source using stdin and an explicit selector.
@@ -273,6 +282,14 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
                 var size = terminal_size(self.tty)
                 if size:
                     return InternalEvent(Event(Resize(size.value().columns, size.value().rows)))
+
+            var stopped = ready.get(self.suspend.read_descriptor.value)
+            if stopped and stopped.unsafe_value() & SelectEvent.READ:
+                var resumed = self.suspend.drain()
+                if resumed:
+                    if resumed.value():
+                        return InternalEvent(Event(Resume()))
+                    return InternalEvent(Event(Suspend()))
 
             var status = ready.get(self.tty.value)
             if not status:

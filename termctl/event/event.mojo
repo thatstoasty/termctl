@@ -2146,6 +2146,48 @@ struct FocusGained(EventType, TrivialRegisterPassable):
 
 
 @fieldwise_init
+struct Suspend(EventType, TrivialRegisterPassable):
+    """The application is about to be suspended, by Ctrl+Z or `SIGTSTP`.
+
+    The terminal has already been restored by the time this arrives, so the
+    shell the user is dropped back into behaves normally. An application that
+    enabled features beyond raw mode should note that they are now off.
+    """
+
+    def __eq__(self, other: Self) -> Bool:
+        """Checks equality with another instance.
+
+        Args:
+            other: The other instance to compare with.
+
+        Returns:
+            True, since Suspend is a unit event type with a single possible value.
+        """
+        return True
+
+
+@fieldwise_init
+struct Resume(EventType, TrivialRegisterPassable):
+    """The application has been resumed after a suspend.
+
+    Raw mode has been restored, but nothing else has: an application should
+    re-enable whatever it had turned on and repaint, since the screen belongs
+    to whatever ran in the meantime.
+    """
+
+    def __eq__(self, other: Self) -> Bool:
+        """Checks equality with another instance.
+
+        Args:
+            other: The other instance to compare with.
+
+        Returns:
+            True, since Resume is a unit event type with a single possible value.
+        """
+        return True
+
+
+@fieldwise_init
 struct FocusLost(EventType, TrivialRegisterPassable):
     """The terminal lost focus."""
 
@@ -2203,7 +2245,7 @@ struct Event(Copyable, InternalEventType, Writable):
     - Resize: A resize event with new dimensions (columns, rows)
     """
 
-    comptime _type = Variant[FocusGained, FocusLost, KeyEvent, MouseEvent, Paste, Resize]
+    comptime _type = Variant[FocusGained, FocusLost, KeyEvent, MouseEvent, Paste, Resize, Suspend, Resume]
     """Internal type variant."""
     var value: Self._type
     """Internal value of the event, which can be one of several types representing different events."""
@@ -2214,6 +2256,24 @@ struct Event(Copyable, InternalEventType, Writable):
 
         Args:
             event: The FocusGained value to wrap.
+        """
+        self.value = event
+
+    @implicit
+    def __init__(out self, event: Suspend):
+        """Creates a new instance wrapping a Suspend event.
+
+        Args:
+            event: The Suspend value to wrap.
+        """
+        self.value = event
+
+    @implicit
+    def __init__(out self, event: Resume):
+        """Creates a new instance wrapping a Resume event.
+
+        Args:
+            event: The Resume value to wrap.
         """
         self.value = event
 

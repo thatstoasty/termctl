@@ -69,20 +69,39 @@ exactly that, and looked like it worked because the signal still interrupted
 The process exits with `128 + signum` rather than dying by the signal, since
 re-raising would require naming `SIG_DFL`.
 
+## Suspend and resume
+
+Ctrl+Z sends `SIGTSTP`. Left alone, an application stops with the terminal
+still in raw mode and still on the alternate screen, and the shell the user
+lands in appears broken; `fg` is worse, since the application then draws over
+whatever ran in between.
+
+`SuspendWatcher` fixes both halves. The order is forced by what has to happen
+while the process is still running:
+
+1. Restore the terminal -- cleanup sequences, then the original attributes.
+2. Tell the loop through the pipe, so a `Suspend` event reaches the
+   application.
+3. Put `SIGTSTP` back to `SIG_DFL` and re-raise it. Handling the signal is not
+   stopping: without this the application keeps running and Ctrl+Z appears to
+   do nothing.
+4. On `SIGCONT`, restore raw mode, send a `Resume` event, and re-arm the
+   handler that step 3 replaced.
+
+Steps 1 and 3 must be in the handler, since once the process is stopped there
+is no loop left to run them. Everything called there -- `write`, `tcsetattr`,
+`sigaction`, `kill` -- is async-signal-safe.
+
+Re-enabling anything beyond raw mode is left to the application, which is the
+only thing that knows what it had turned on. That is what `Resume` is for.
+
+The original attributes come from `TTY`, which publishes them through
+`remember_original_attributes` as it captures them. That timing matters: a
+watcher constructed afterwards sees the terminal already in raw mode, and
+restoring *that* on suspend leaves the shell unusable. This was a real bug, and
+it looked like the restore silently doing nothing.
+
 ## Planned
-
-**Suspend and resume.** Ctrl+Z on a terminal application today leaves a mangled
-terminal in the shell and a mangled application on `fg`. The protocol is:
-restore the terminal, re-raise `SIGTSTP` with default disposition so the
-process actually stops, and on `SIGCONT` re-enter raw mode, re-enable whatever
-was on, and force a full repaint. That last part needs the application's
-cooperation, so it is a self-pipe event -- `Suspend` and `Resume` joining the
-event variant -- combined with handler-side restoration.
-
-This needs `sigaction`, both to re-raise with the default disposition and to
-clear `SA_RESTART`. That has now been prototyped on macOS and works; see
-*Calling sigaction* below. `struct sigaction` differs on Linux (a 128-byte
-mask, plus a restorer field), so the layout still needs checking there.
 
 **A general signal API.** Once suspend works, the self-pipe generalises: a
 `SignalWatcher` over a set of signals, the handler writing one byte per signal
