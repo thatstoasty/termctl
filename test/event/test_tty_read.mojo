@@ -13,7 +13,7 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     Raises:
         Error: If `pipe()` fails.
     """
-    var fds = InlineArray[c_int, 2](fill=0)
+    var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
     return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))
@@ -38,7 +38,7 @@ def test_read_returns_byte_count() raises -> None:
     var writer = write_fd
     writer.write_bytes("abc".as_bytes())
 
-    var buffer = InlineArray[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
+    var buffer = Array[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
     var result = _read_from_tty(read_fd, buffer)
 
     assert_true(Bool(result), "a read with data available should not report would-block")
@@ -64,7 +64,7 @@ def test_read_reports_eof_distinctly_from_would_block() raises -> None:
     # Closing every write end puts the read end at end of file.
     _close(write_fd)
 
-    var buffer = InlineArray[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
+    var buffer = Array[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
     var result = _read_from_tty(read_fd, buffer)
 
     assert_true(Bool(result), "EOF should be reported as a value, not as would-block")

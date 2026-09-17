@@ -63,7 +63,7 @@ comptime _MAX_CLEANUP = 128
 """Room for the cleanup sequence, copied into the guard's own storage."""
 
 
-struct _Restoration(Copyable, Movable):
+struct _Restoration(Copyable):
     """What the handler needs, in storage that outlives the stack."""
 
     var descriptor: Int32
@@ -72,7 +72,7 @@ struct _Restoration(Copyable, Movable):
     """False before a guard is installed, and once one has fired."""
     var original: Termios
     """The attributes to put back."""
-    var cleanup: InlineArray[UInt8, _MAX_CLEANUP]
+    var cleanup: Array[UInt8, _MAX_CLEANUP]
     """The sequences to write before restoring attributes."""
     var cleanup_length: Int32
     """How much of `cleanup` to write."""
@@ -86,7 +86,7 @@ struct _Restoration(Copyable, Movable):
         self.descriptor = -1
         self.armed = False
         self.original = tcgetattr(FileDescriptor(0))
-        self.cleanup = InlineArray[UInt8, _MAX_CLEANUP](fill=0)
+        self.cleanup = Array[UInt8, _MAX_CLEANUP](fill=0)
         self.cleanup_length = 0
 
 

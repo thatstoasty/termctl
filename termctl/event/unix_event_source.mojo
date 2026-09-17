@@ -132,7 +132,7 @@ struct Parser(Movable):
 
 def _read_from_tty(
     tty: FileDescriptor,
-    mut tty_buffer: InlineArray[UInt8, TTY_BUFFER_SIZE],
+    mut tty_buffer: Array[UInt8, TTY_BUFFER_SIZE],
 ) raises -> Optional[Int]:
     """Read from a TTY until data is available or the read would block.
 
@@ -184,7 +184,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
 
     var parser: Parser
     """Parser for buffering and converting bytes to events."""
-    var tty_buffer: InlineArray[UInt8, TTY_BUFFER_SIZE]
+    var tty_buffer: Array[UInt8, TTY_BUFFER_SIZE]
     """Buffer for reading from TTY."""
     var tty: FileDescriptor
     """TTY file descriptor."""
@@ -212,7 +212,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         # Sample the terminal mode once here instead of on every newline byte
         # during parsing, which previously cost a `tcgetattr` per keystroke.
         self.parser = Parser(raw_mode=is_terminal_raw(tty))
-        self.tty_buffer = InlineArray[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
+        self.tty_buffer = Array[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
         self.tty = tty
         self.selector = selector^
         self.selector.register(self.tty, SelectEvent.READ)

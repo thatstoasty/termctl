@@ -70,7 +70,7 @@ comptime _FLAGS_OFFSET = 4 if _MACOS else 128
 """Where the flags sit within the trailing bytes, which is just past the mask."""
 
 
-struct SigAction(Copyable, Movable):
+struct SigAction(Copyable):
     """A `struct sigaction`, laid out for the target platform.
 
     Only the handler and the flags are ever set here, so everything after the
@@ -88,7 +88,7 @@ struct SigAction(Copyable, Movable):
 
     var handler: UInt64
     """The handler's address, or zero for the default disposition."""
-    var trailing: InlineArray[UInt8, _TRAILING_BYTES]
+    var trailing: Array[UInt8, _TRAILING_BYTES]
     """The mask, flags, and on Linux the padding and restorer."""
 
     def __init__(out self, *, copy: Self):
@@ -98,7 +98,7 @@ struct SigAction(Copyable, Movable):
             copy: The disposition to copy.
         """
         self.handler = copy.handler
-        self.trailing = InlineArray[UInt8, _TRAILING_BYTES](fill=0)
+        self.trailing = Array[UInt8, _TRAILING_BYTES](fill=0)
         for i in range(_TRAILING_BYTES):
             self.trailing[i] = copy.trailing[i]
 
@@ -109,7 +109,7 @@ struct SigAction(Copyable, Movable):
             handler: The handler's address, or zero for the default.
         """
         self.handler = handler
-        self.trailing = InlineArray[UInt8, _TRAILING_BYTES](fill=0)
+        self.trailing = Array[UInt8, _TRAILING_BYTES](fill=0)
 
     def flags(self) -> UInt32:
         """Returns the disposition flags.
@@ -129,7 +129,7 @@ struct SigAction(Copyable, Movable):
 
 
 @fieldwise_init
-struct _TypedAction(ImplicitlyCopyable, Movable):
+struct _TypedAction(ImplicitlyCopyable):
     """Holds a handler so its address can be read out. Never crosses to C."""
 
     var handler: SignalHandlerFn
@@ -192,7 +192,7 @@ def _install(signum: Int, handler: UInt64) -> c_int:
     return _sigaction(c_int(signum), Optional(ImmPointer(to=wanted)), MutPointer(to=previous))
 
 
-struct _State(Copyable, Movable):
+struct _State(Copyable):
     """What the handlers need, in storage that outlives any stack frame."""
 
     var descriptor: Int32
@@ -205,7 +205,7 @@ struct _State(Copyable, Movable):
     """Attributes to restore before stopping."""
     var raw: Termios
     """Attributes to restore on resuming."""
-    var cleanup: InlineArray[UInt8, _MAX_CLEANUP]
+    var cleanup: Array[UInt8, _MAX_CLEANUP]
     """Sequences written before stopping."""
     var cleanup_length: Int32
     """How much of `cleanup` to write."""
@@ -221,7 +221,7 @@ struct _State(Copyable, Movable):
         self.armed = False
         self.original = tcgetattr(FileDescriptor(0))
         self.raw = self.original
-        self.cleanup = InlineArray[UInt8, _MAX_CLEANUP](fill=0)
+        self.cleanup = Array[UInt8, _MAX_CLEANUP](fill=0)
         self.cleanup_length = 0
 
 
@@ -355,7 +355,7 @@ struct SuspendWatcher(Movable):
         Raises:
             Error: If the pipe cannot be created.
         """
-        var descriptors = InlineArray[Int32, 2](uninitialized=True)
+        var descriptors = Array[Int32, 2](uninitialized=True)
         if external_call["pipe", c_int](descriptors.unsafe_ptr()) != 0:
             raise Error("Failed to create a pipe for suspend notifications")
 
@@ -410,7 +410,7 @@ struct SuspendWatcher(Movable):
             nothing is pending. A suspend and its resume cannot be pending at
             once, since the process is stopped in between.
         """
-        var sink = InlineArray[UInt8, 16](uninitialized=True)
+        var sink = Array[UInt8, 16](uninitialized=True)
         var count = external_call["read", Int](
             Int(self.read_descriptor.value), sink.unsafe_ptr().unsafe_bitcast[NoneType](), Int(16)
         )

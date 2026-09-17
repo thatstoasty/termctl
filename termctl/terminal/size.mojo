@@ -49,7 +49,7 @@ struct Size(Copyable, Equatable, Movable, TrivialRegisterPassable, Writable):
 
 
 @fieldwise_init
-struct _WinSize(Copyable, Movable):
+struct _WinSize(Copyable):
     """Mirrors C's `struct winsize`, which `TIOCGWINSZ` fills in."""
 
     var rows: UInt16

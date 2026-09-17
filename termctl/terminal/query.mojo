@@ -5,7 +5,7 @@
 """
 from std import os
 from std import sys
-from std.collections import BitSet, InlineArray
+from std.collections import BitSet, Array
 from std.pathlib import Path
 
 from mist.color import RGBColor
@@ -161,7 +161,7 @@ struct OSCParseState(Copyable, Equatable, TrivialRegisterPassable):
         return self.value == other.value
 
 
-def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: InlineArray[Byte, ...]) raises -> String:
+def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
     This function will wrap `sequence` with OSC and BEL, so it should they should not be included in `sequence`.
 
@@ -288,11 +288,11 @@ def query_osc[verify: Bool = True](sequence: StringSlice) raises -> String:
     Returns:
         The response from the terminal.
     """
-    var buffer = InlineArray[Byte, 256](uninitialized=True)
+    var buffer = Array[Byte, 256](uninitialized=True)
     return query_osc_buffer[verify](sequence, buffer)
 
 
-def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: InlineArray[Byte, ...]) raises -> String:
+def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -355,7 +355,7 @@ def query[verify: Bool = True](sequence: StringSlice) raises -> String:
     Returns:
         The response from the terminal.
     """
-    var buffer = InlineArray[Byte, 256](uninitialized=True)
+    var buffer = Array[Byte, 256](uninitialized=True)
     return query_buffer[verify](sequence, buffer)
 
 

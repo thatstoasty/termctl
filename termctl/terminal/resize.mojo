@@ -98,7 +98,7 @@ struct ResizeWatcher(Movable):
         Raises:
             Error: If the pipe cannot be created.
         """
-        var descriptors = InlineArray[Int32, 2](uninitialized=True)
+        var descriptors = Array[Int32, 2](uninitialized=True)
         if external_call["pipe", c_int](descriptors.unsafe_ptr()) != 0:
             raise Error("Failed to create a pipe for resize notifications")
 
@@ -134,7 +134,7 @@ struct ResizeWatcher(Movable):
         Returns:
             True if at least one resize was pending.
         """
-        var sink = InlineArray[UInt8, 64](uninitialized=True)
+        var sink = Array[UInt8, 64](uninitialized=True)
         var seen = False
         while True:
             # Matches the signature the standard library declares for `read`;

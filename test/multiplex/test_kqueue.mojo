@@ -21,7 +21,7 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     Raises:
         Error: If `pipe()` fails.
     """
-    var fds = InlineArray[c_int, 2](fill=0)
+    var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
     return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))

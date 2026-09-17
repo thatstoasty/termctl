@@ -2024,7 +2024,9 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
     Only set if KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES has been enabled.
     """
 
-    def __init__(out self, code: KeyCode, modifiers: KeyModifiers, kind: KeyEventKind = KeyEventKind.Press):
+    def __init__(
+        out self, code: KeyCode, modifiers: KeyModifiers = KeyModifiers.NONE, kind: KeyEventKind = KeyEventKind.Press
+    ):
         """Create a new KeyEvent with specified kind and empty state.
 
         Args:
@@ -2036,6 +2038,249 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
         self.modifiers = modifiers
         self.kind = kind
         self.state = KeyEventState.NONE
+
+    @implicit
+    def __init__(out self, value: Backspace):
+        """Creates a new instance wrapping a Backspace key code.
+
+        Args:
+            value: The Backspace value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Enter):
+        """Creates a new instance wrapping a Enter key code.
+
+        Args:
+            value: The Enter value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Left):
+        """Creates a new instance wrapping a Left key code.
+
+        Args:
+            value: The Left value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Right):
+        """Creates a new instance wrapping a Right key code.
+
+        Args:
+            value: The Right value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Up):
+        """Creates a new instance wrapping a Up key code.
+
+        Args:
+            value: The Up value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Down):
+        """Creates a new instance wrapping a Down key code.
+
+        Args:
+            value: The Down value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Home):
+        """Creates a new instance wrapping a Home key code.
+
+        Args:
+            value: The Home value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: End):
+        """Creates a new instance wrapping a End key code.
+
+        Args:
+            value: The End value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PageUp):
+        """Creates a new instance wrapping a PageUp key code.
+
+        Args:
+            value: The PageUp value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PageDown):
+        """Creates a new instance wrapping a PageDown key code.
+
+        Args:
+            value: The PageDown value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Tab):
+        """Creates a new instance wrapping a Tab key code.
+
+        Args:
+            value: The Tab value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: BackTab):
+        """Creates a new instance wrapping a BackTab key code.
+
+        Args:
+            value: The BackTab value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Delete):
+        """Creates a new instance wrapping a Delete key code.
+
+        Args:
+            value: The Delete value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Insert):
+        """Creates a new instance wrapping a Insert key code.
+
+        Args:
+            value: The Insert value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Null):
+        """Creates a new instance wrapping a Null key code.
+
+        Args:
+            value: The Null value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Esc):
+        """Creates a new instance wrapping a Esc key code.
+
+        Args:
+            value: The Esc value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: CapsLock):
+        """Creates a new instance wrapping a CapsLock key code.
+
+        Args:
+            value: The CapsLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: ScrollLock):
+        """Creates a new instance wrapping a ScrollLock key code.
+
+        Args:
+            value: The ScrollLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: NumLock):
+        """Creates a new instance wrapping a NumLock key code.
+
+        Args:
+            value: The NumLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PrintScreen):
+        """Creates a new instance wrapping a PrintScreen key code.
+
+        Args:
+            value: The PrintScreen value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Pause):
+        """Creates a new instance wrapping a Pause key code.
+
+        Args:
+            value: The Pause value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Menu):
+        """Creates a new instance wrapping a Menu key code.
+
+        Args:
+            value: The Menu value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: KeypadBegin):
+        """Creates a new instance wrapping a KeypadBegin key code.
+
+        Args:
+            value: The KeypadBegin value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: FunctionKey):
+        """Creates a new instance wrapping a FunctionKey key code.
+
+        Args:
+            value: The FunctionKey value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Char):
+        """Creates a new instance wrapping a Char key code.
+
+        Args:
+            value: The Char value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: MediaKeyCode):
+        """Creates a new instance wrapping a MediaKeyCode key code.
+
+        Args:
+            value: The MediaKeyCode value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: ModifierKeyCode):
+        """Creates a new instance wrapping a ModifierKeyCode key code.
+
+        Args:
+            value: The ModifierKeyCode value to wrap.
+        """
+        self = Self(code=value)
 
     def is_press(self) -> Bool:
         """Returns whether the key event is a press event.
