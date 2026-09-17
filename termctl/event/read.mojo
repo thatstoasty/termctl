@@ -114,8 +114,58 @@ struct EventReader[T: Selector](Movable):
         var source = UnixInternalEventSource[Self.T](selector^)
         self = Self(source^)
 
+    def poll(mut self, timeout: Optional[Int]) raises -> Bool:
+        """Wait for input to become available, giving up after `timeout`.
+
+        The wait happens inside the selector, so this neither spins nor holds a
+        thread: it returns the moment the terminal has something to say, or
+        when the timeout runs out, whichever comes first. That is what lets a
+        single-threaded loop pace itself -- pass the time remaining until the
+        next frame and the wait doubles as the frame's idle period.
+
+        Args:
+            timeout: How long to wait, in microseconds. `None` blocks
+                indefinitely; zero returns immediately.
+
+        Returns:
+            True if something was read, False if the timeout expired first. A
+            True result does not guarantee `try_read` will yield an event --
+            what arrived may have been an internal query response.
+
+        Raises:
+            Error: Propagated from the underlying event source.
+        """
+        return self.reader.poll(timeout)
+
+    def try_read(mut self) raises -> Optional[Event]:
+        """Take the next public event, if one is already queued.
+
+        This never waits. Responses to terminal queries are not public events,
+        so they are consumed and skipped here, which is why this can return
+        `None` even immediately after `poll` returned True.
+
+        Returns:
+            The next public event, or `None` if none is queued.
+
+        Raises:
+            Error: Propagated from queue operations when relevant.
+        """
+        while True:
+            var internal_event = self.reader.try_read()
+            if not internal_event:
+                return None
+
+            ref value = internal_event.value()
+            if not value.is_event():
+                continue
+
+            ref event = value.as_event()
+            if event.isa[KeyEvent]():
+                return Optional[Event](Event(event[KeyEvent]))
+            return Optional[Event](event.copy())
+
     def read(mut self) raises -> Event:
-        """Read a single public event.
+        """Block until a public event is available.
 
         Returns:
             The next public event.
@@ -124,11 +174,8 @@ struct EventReader[T: Selector](Movable):
             Error: Propagated from the underlying event source.
         """
         while True:
-            var internal_event = self.reader.read()
-            if not internal_event.is_event():
-                continue
+            var event = self.try_read()
+            if event:
+                return event.take()
 
-            ref event = internal_event.as_event()
-            if event.isa[KeyEvent]():
-                return Event(event[KeyEvent])
-            return event.copy()
+            _ = self.poll(None)

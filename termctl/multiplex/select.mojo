@@ -10,7 +10,7 @@ from termctl.multiplex.selector import Selector
 
 
 @fieldwise_init
-struct TimeValue(Copyable, Movable):
+struct TimeValue(Copyable):
     """Represents a time value for the `select` function."""
 
     var tv_sec: Int64

@@ -451,7 +451,7 @@ struct KeyEventKind(Equatable, TrivialRegisterPassable, Writable):
 
 
 @fieldwise_init
-struct MediaKeyCode(Equatable, ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct MediaKeyCode(Equatable, KeyType, TrivialRegisterPassable):
     """Represents a media key."""
 
     var value: UInt8
@@ -543,7 +543,7 @@ struct MediaKeyCode(Equatable, ImplicitlyCopyable, KeyType, TrivialRegisterPassa
 
 
 @fieldwise_init
-struct ModifierKeyCode(Equatable, ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct ModifierKeyCode(Equatable, KeyType, TrivialRegisterPassable):
     """Represents a modifier key.
 
     On macOS, control is "Control", alt is "Option", and super is "Command".
@@ -648,7 +648,7 @@ trait KeyType(Equatable, Writable):
 
 
 @fieldwise_init
-struct Backspace(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Backspace(KeyType, TrivialRegisterPassable):
     """Represents the Backspace key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -662,9 +662,17 @@ struct Backspace(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Backspace")
+
 
 @fieldwise_init
-struct Enter(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Enter(KeyType, TrivialRegisterPassable):
     """Represents the Enter key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -678,9 +686,17 @@ struct Enter(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Enter")
+
 
 @fieldwise_init
-struct Left(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Left(KeyType, TrivialRegisterPassable):
     """Represents the Left key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -694,9 +710,17 @@ struct Left(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Left")
+
 
 @fieldwise_init
-struct Right(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Right(KeyType, TrivialRegisterPassable):
     """Represents the Right key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -710,9 +734,17 @@ struct Right(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Right")
+
 
 @fieldwise_init
-struct Up(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Up(KeyType, TrivialRegisterPassable):
     """Represents the Up key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -726,9 +758,17 @@ struct Up(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Up")
+
 
 @fieldwise_init
-struct Down(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Down(KeyType, TrivialRegisterPassable):
     """Represents the Down key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -742,9 +782,17 @@ struct Down(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Down")
+
 
 @fieldwise_init
-struct Home(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Home(KeyType, TrivialRegisterPassable):
     """Represents the Home key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -758,9 +806,17 @@ struct Home(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Home")
+
 
 @fieldwise_init
-struct End(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct End(KeyType, TrivialRegisterPassable):
     """Represents the End key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -774,9 +830,17 @@ struct End(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("End")
+
 
 @fieldwise_init
-struct PageUp(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct PageUp(KeyType, TrivialRegisterPassable):
     """Represents the Page Up key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -789,6 +853,14 @@ struct PageUp(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
             True, since PageUp is a unit key type with a single possible value.
         """
         return True
+
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("PageUp")
 
 
 @fieldwise_init
@@ -806,9 +878,17 @@ struct PageDown(ImplicitlyCopyable, KeyType):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("PageDown")
+
 
 @fieldwise_init
-struct Tab(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Tab(KeyType, TrivialRegisterPassable):
     """Represents the Tab key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -822,9 +902,17 @@ struct Tab(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Tab")
+
 
 @fieldwise_init
-struct BackTab(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct BackTab(KeyType, TrivialRegisterPassable):
     """Represents the Back Tab key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -838,9 +926,17 @@ struct BackTab(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("BackTab")
+
 
 @fieldwise_init
-struct Delete(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Delete(KeyType, TrivialRegisterPassable):
     """Represents the Delete key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -854,9 +950,17 @@ struct Delete(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Delete")
+
 
 @fieldwise_init
-struct Insert(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Insert(KeyType, TrivialRegisterPassable):
     """Represents the Insert key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -870,9 +974,17 @@ struct Insert(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Insert")
+
 
 @fieldwise_init
-struct Null(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Null(KeyType, TrivialRegisterPassable):
     """Represents a Null key event."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -886,9 +998,17 @@ struct Null(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Null")
+
 
 @fieldwise_init
-struct Esc(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Esc(KeyType, TrivialRegisterPassable):
     """Represents the Escape key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -902,9 +1022,17 @@ struct Esc(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Esc")
+
 
 @fieldwise_init
-struct CapsLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct CapsLock(KeyType, TrivialRegisterPassable):
     """Represents the Caps Lock key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -918,9 +1046,17 @@ struct CapsLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("CapsLock")
+
 
 @fieldwise_init
-struct ScrollLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct ScrollLock(KeyType, TrivialRegisterPassable):
     """Represents the Scroll Lock key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -934,9 +1070,17 @@ struct ScrollLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("ScrollLock")
+
 
 @fieldwise_init
-struct NumLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct NumLock(KeyType, TrivialRegisterPassable):
     """Represents the Num Lock key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -950,9 +1094,17 @@ struct NumLock(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("NumLock")
+
 
 @fieldwise_init
-struct PrintScreen(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct PrintScreen(KeyType, TrivialRegisterPassable):
     """Represents the Print Screen key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -966,9 +1118,17 @@ struct PrintScreen(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("PrintScreen")
+
 
 @fieldwise_init
-struct Pause(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Pause(KeyType, TrivialRegisterPassable):
     """Represents the Pause key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -982,9 +1142,17 @@ struct Pause(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Pause")
+
 
 @fieldwise_init
-struct Menu(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct Menu(KeyType, TrivialRegisterPassable):
     """Represents the Menu key."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -998,9 +1166,17 @@ struct Menu(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
         """
         return True
 
+    def write_to(self, mut writer: Some[Writer]):
+        """Writes a string representation of the key to the given writer.
+
+        Args:
+            writer: The writer to write the string representation to.
+        """
+        writer.write("Menu")
+
 
 @fieldwise_init
-struct KeypadBegin(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct KeypadBegin(KeyType, TrivialRegisterPassable):
     """Represents the beginning of the keypad keys.
 
     This is used to indicate that subsequent keys are from the keypad, and is only sent if
@@ -1020,7 +1196,7 @@ struct KeypadBegin(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct FunctionKey(ImplicitlyCopyable, KeyType, TrivialRegisterPassable):
+struct FunctionKey(KeyType, TrivialRegisterPassable):
     """Represents a function key (F1-F12)."""
 
     var number: UInt8
@@ -1075,7 +1251,7 @@ struct Char(Equatable, ImplicitlyCopyable, KeyType):
         """
         self.char = Codepoint(char)
 
-    def __init__(out self, char: StringSlice):
+    def __init__(out self, char: StringSpan):
         """Creates a new instance from the first codepoint of the given string.
 
         Args:
@@ -1102,7 +1278,7 @@ struct Char(Equatable, ImplicitlyCopyable, KeyType):
         """
         return self.char == other.char
 
-    def __eq__(self, other: StringSlice) -> Bool:
+    def __eq__(self, other: StringSpan) -> Bool:
         """Checks equality with the first codepoint of a string.
 
         Args:
@@ -1848,7 +2024,9 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
     Only set if KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES has been enabled.
     """
 
-    def __init__(out self, code: KeyCode, modifiers: KeyModifiers, kind: KeyEventKind = KeyEventKind.Press):
+    def __init__(
+        out self, code: KeyCode, modifiers: KeyModifiers = KeyModifiers.NONE, kind: KeyEventKind = KeyEventKind.Press
+    ):
         """Create a new KeyEvent with specified kind and empty state.
 
         Args:
@@ -1860,6 +2038,249 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
         self.modifiers = modifiers
         self.kind = kind
         self.state = KeyEventState.NONE
+
+    @implicit
+    def __init__(out self, value: Backspace):
+        """Creates a new instance wrapping a Backspace key code.
+
+        Args:
+            value: The Backspace value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Enter):
+        """Creates a new instance wrapping a Enter key code.
+
+        Args:
+            value: The Enter value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Left):
+        """Creates a new instance wrapping a Left key code.
+
+        Args:
+            value: The Left value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Right):
+        """Creates a new instance wrapping a Right key code.
+
+        Args:
+            value: The Right value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Up):
+        """Creates a new instance wrapping a Up key code.
+
+        Args:
+            value: The Up value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Down):
+        """Creates a new instance wrapping a Down key code.
+
+        Args:
+            value: The Down value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Home):
+        """Creates a new instance wrapping a Home key code.
+
+        Args:
+            value: The Home value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: End):
+        """Creates a new instance wrapping a End key code.
+
+        Args:
+            value: The End value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PageUp):
+        """Creates a new instance wrapping a PageUp key code.
+
+        Args:
+            value: The PageUp value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PageDown):
+        """Creates a new instance wrapping a PageDown key code.
+
+        Args:
+            value: The PageDown value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Tab):
+        """Creates a new instance wrapping a Tab key code.
+
+        Args:
+            value: The Tab value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: BackTab):
+        """Creates a new instance wrapping a BackTab key code.
+
+        Args:
+            value: The BackTab value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Delete):
+        """Creates a new instance wrapping a Delete key code.
+
+        Args:
+            value: The Delete value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Insert):
+        """Creates a new instance wrapping a Insert key code.
+
+        Args:
+            value: The Insert value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Null):
+        """Creates a new instance wrapping a Null key code.
+
+        Args:
+            value: The Null value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Esc):
+        """Creates a new instance wrapping a Esc key code.
+
+        Args:
+            value: The Esc value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: CapsLock):
+        """Creates a new instance wrapping a CapsLock key code.
+
+        Args:
+            value: The CapsLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: ScrollLock):
+        """Creates a new instance wrapping a ScrollLock key code.
+
+        Args:
+            value: The ScrollLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: NumLock):
+        """Creates a new instance wrapping a NumLock key code.
+
+        Args:
+            value: The NumLock value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: PrintScreen):
+        """Creates a new instance wrapping a PrintScreen key code.
+
+        Args:
+            value: The PrintScreen value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Pause):
+        """Creates a new instance wrapping a Pause key code.
+
+        Args:
+            value: The Pause value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Menu):
+        """Creates a new instance wrapping a Menu key code.
+
+        Args:
+            value: The Menu value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: KeypadBegin):
+        """Creates a new instance wrapping a KeypadBegin key code.
+
+        Args:
+            value: The KeypadBegin value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: FunctionKey):
+        """Creates a new instance wrapping a FunctionKey key code.
+
+        Args:
+            value: The FunctionKey value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: Char):
+        """Creates a new instance wrapping a Char key code.
+
+        Args:
+            value: The Char value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: MediaKeyCode):
+        """Creates a new instance wrapping a MediaKeyCode key code.
+
+        Args:
+            value: The MediaKeyCode value to wrap.
+        """
+        self = Self(code=value)
+
+    @implicit
+    def __init__(out self, value: ModifierKeyCode):
+        """Creates a new instance wrapping a ModifierKeyCode key code.
+
+        Args:
+            value: The ModifierKeyCode value to wrap.
+        """
+        self = Self(code=value)
 
     def is_press(self) -> Bool:
         """Returns whether the key event is a press event.
@@ -1885,7 +2306,7 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
         """
         return self.kind == KeyEventKind.Repeat
 
-    def _normalize_case(self) raises -> KeyEvent:
+    def _normalize_case(self) -> KeyEvent:
         """Normalize case so that SHIFT modifier is present if an uppercase char is present."""
         var result = KeyEvent(self.code, self.modifiers, self.kind, self.state)
         if not self.code.isa[Char]():
@@ -1903,20 +2324,23 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
             # Convert to uppercase if shift is pressed (a-z: 97-122)
             var char_ord = c.to_u32()
             if char_ord >= 97 and char_ord <= 122:
-                result.code = KeyCode(Char(char_ord - 32))  # a->A is -32
+                # Already known to be ASCII, so the byte constructor applies
+                # and no codepoint validation -- which would raise -- is needed.
+                result.code = KeyCode(Char(UInt8(char_ord - 32)))  # a->A is -32
         return result^
 
-    def __eq__(self, other: Self) raises -> Bool:
+    def __eq__(self, other: Self) -> Bool:
         """Checks equality with another instance, normalizing case-related modifiers first.
+
+        Must not raise: `EventType` requires `Equatable`, and a raising
+        `__eq__` does not satisfy it, which leaves `==` silently resolving to
+        structural equality and this normalisation unreachable.
 
         Args:
             other: The other key event to compare with.
 
         Returns:
             True if both key events represent the same code, modifiers, kind, and state, False otherwise.
-
-        Raises:
-            If normalizing the case of either key event fails.
         """
         var lhs = self._normalize_case()
         var rhs = other._normalize_case()
@@ -1962,6 +2386,48 @@ struct FocusGained(EventType, TrivialRegisterPassable):
 
         Returns:
             True, since FocusGained is a unit event type with a single possible value.
+        """
+        return True
+
+
+@fieldwise_init
+struct Suspend(EventType, TrivialRegisterPassable):
+    """The application is about to be suspended, by Ctrl+Z or `SIGTSTP`.
+
+    The terminal has already been restored by the time this arrives, so the
+    shell the user is dropped back into behaves normally. An application that
+    enabled features beyond raw mode should note that they are now off.
+    """
+
+    def __eq__(self, other: Self) -> Bool:
+        """Checks equality with another instance.
+
+        Args:
+            other: The other instance to compare with.
+
+        Returns:
+            True, since Suspend is a unit event type with a single possible value.
+        """
+        return True
+
+
+@fieldwise_init
+struct Resume(EventType, TrivialRegisterPassable):
+    """The application has been resumed after a suspend.
+
+    Raw mode has been restored, but nothing else has: an application should
+    re-enable whatever it had turned on and repaint, since the screen belongs
+    to whatever ran in the meantime.
+    """
+
+    def __eq__(self, other: Self) -> Bool:
+        """Checks equality with another instance.
+
+        Args:
+            other: The other instance to compare with.
+
+        Returns:
+            True, since Resume is a unit event type with a single possible value.
         """
         return True
 
@@ -2024,7 +2490,7 @@ struct Event(Copyable, InternalEventType, Writable):
     - Resize: A resize event with new dimensions (columns, rows)
     """
 
-    comptime _type = Variant[FocusGained, FocusLost, KeyEvent, MouseEvent, Paste, Resize]
+    comptime _type = Variant[FocusGained, FocusLost, KeyEvent, MouseEvent, Paste, Resize, Suspend, Resume]
     """Internal type variant."""
     var value: Self._type
     """Internal value of the event, which can be one of several types representing different events."""
@@ -2035,6 +2501,24 @@ struct Event(Copyable, InternalEventType, Writable):
 
         Args:
             event: The FocusGained value to wrap.
+        """
+        self.value = event
+
+    @implicit
+    def __init__(out self, event: Suspend):
+        """Creates a new instance wrapping a Suspend event.
+
+        Args:
+            event: The Suspend value to wrap.
+        """
+        self.value = event
+
+    @implicit
+    def __init__(out self, event: Resume):
+        """Creates a new instance wrapping a Resume event.
+
+        Args:
+            event: The Resume value to wrap.
         """
         self.value = event
 

@@ -11,6 +11,10 @@ from termctl.event.parser import parse_event
 from termctl.event.timeout import PollTimeout
 from termctl.multiplex.event import Event as SelectEvent
 from termctl.multiplex.selector import Selector
+from termctl.event.event import Event, Resize, Resume, Suspend
+from termctl.terminal.resize import ResizeWatcher
+from termctl.terminal.suspend import SuspendWatcher
+from termctl.terminal.size import terminal_size
 from termios.tty import is_terminal_raw
 
 # ============================================================================
@@ -46,7 +50,10 @@ def read[origin: MutOrigin, //](fd: c_int, buf: MutPointer[NoneType, origin], si
     Raises:
         ErrNo: The errno value if the `read()` call fails.
     """
-    var result = external_call["read", c_ssize_t, type_of(fd), type_of(buf), type_of(size)](fd, buf, size)
+    # Declared with the same types the standard library uses for `read`. A
+    # symbol may only be declared one way per binary, and `FileDescriptor.read`
+    # gets there first whenever both are reachable.
+    var result = c_ssize_t(external_call["read", Int](Int(fd), buf, Int(size)))
     if result == -1:
         raise get_errno()
     return result
@@ -125,7 +132,7 @@ struct Parser(Movable):
 
 def _read_from_tty(
     tty: FileDescriptor,
-    mut tty_buffer: InlineArray[UInt8, TTY_BUFFER_SIZE],
+    mut tty_buffer: Array[UInt8, TTY_BUFFER_SIZE],
 ) raises -> Optional[Int]:
     """Read from a TTY until data is available or the read would block.
 
@@ -177,12 +184,16 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
 
     var parser: Parser
     """Parser for buffering and converting bytes to events."""
-    var tty_buffer: InlineArray[UInt8, TTY_BUFFER_SIZE]
+    var tty_buffer: Array[UInt8, TTY_BUFFER_SIZE]
     """Buffer for reading from TTY."""
     var tty: FileDescriptor
     """TTY file descriptor."""
     var selector: Self.T
     """Selector used to multiplex the TTY."""
+    var resize: ResizeWatcher
+    """Makes terminal resizes readable alongside terminal input."""
+    var suspend: SuspendWatcher
+    """Makes Ctrl+Z safe, and readable alongside terminal input."""
 
     def __init__(out self, tty: FileDescriptor, var selector: Self.T) raises:
         """Initialize the event source with a specific file descriptor and selector.
@@ -201,10 +212,22 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         # Sample the terminal mode once here instead of on every newline byte
         # during parsing, which previously cost a `tcgetattr` per keystroke.
         self.parser = Parser(raw_mode=is_terminal_raw(tty))
-        self.tty_buffer = InlineArray[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
+        self.tty_buffer = Array[UInt8, TTY_BUFFER_SIZE](uninitialized=True)
         self.tty = tty
         self.selector = selector^
         self.selector.register(self.tty, SelectEvent.READ)
+
+        # Resizes arrive as a signal, which a selector cannot wait on. The
+        # watcher turns them into a readable descriptor that can sit in the
+        # same wait as terminal input.
+        self.resize = ResizeWatcher()
+        self.selector.register(self.resize.read_descriptor, SelectEvent.READ)
+
+        # Ctrl+Z has to restore the terminal before the process stops, which
+        # only a signal handler can do; the pipe is how the application hears
+        # about it afterwards.
+        self.suspend = SuspendWatcher(self.tty)
+        self.selector.register(self.suspend.read_descriptor, SelectEvent.READ)
 
     def __init__(out self, var selector: Self.T) raises:
         """Initialize the event source using stdin and an explicit selector.
@@ -249,7 +272,26 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
             # `leftover()` is None exactly when the caller asked for an
             # indefinite wait, so it passes straight through and the selector
             # blocks in the kernel instead of spinning on a zero timeout.
-            var status = self.selector.select(remaining_timeout).get(self.tty.value)
+            var ready = self.selector.select(remaining_timeout)
+
+            # A resize is reported before pending input, so an application
+            # relayouts before it interprets the keystroke that follows.
+            var resized = ready.get(self.resize.read_descriptor.value)
+            if resized and resized.unsafe_value() & SelectEvent.READ:
+                _ = self.resize.drain()
+                var size = terminal_size(self.tty)
+                if size:
+                    return InternalEvent(Event(Resize(size.value().columns, size.value().rows)))
+
+            var stopped = ready.get(self.suspend.read_descriptor.value)
+            if stopped and stopped.unsafe_value() & SelectEvent.READ:
+                var resumed = self.suspend.drain()
+                if resumed:
+                    if resumed.value():
+                        return InternalEvent(Event(Resume()))
+                    return InternalEvent(Event(Suspend()))
+
+            var status = ready.get(self.tty.value)
             if not status:
                 continue
 

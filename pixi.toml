@@ -14,6 +14,7 @@ preview = ["pixi-build"]
 tests = "sh -c 'find test -name \"test_*.mojo\" -exec mojo -D ASSERT=all -I . {} \\;'"
 benchmarks = "mojo -D ASSERT=all -I . benchmarks/run.mojo --print-relative"
 examples = "sh -c 'find examples -name \"*.mojo\" -exec mojo -D ASSERT=all -I . {} \\;'"
+test_readme_examples = "python3 utils/test_readme_examples.py"
 
 # Linting and Formatting
 lint_docs = "mojo doc --Werror --diagnose-missing-doc-strings -o /dev/null ./termctl"
@@ -22,25 +23,25 @@ format = [{ task = "mojo_format" }]
 
 [package]
 name = "termctl"
-version = "0.1.3"
+version = "0.2.0"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.*" }
 
 [dependencies]
-mojo = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
+mojo = ">=1.1.0,<1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }
 
 [package.host-dependencies]
-mojo-compiler = ">=1.0.0,<1.1.0"
+mojo-compiler = ">=1.1.0,<1.2.0"
 
 [package.build-dependencies]
-mojo-compiler = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
+mojo-compiler = ">=1.1.0,<1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }
 
 [package.run-dependencies]
-mojo-compiler = ">=1.0.0,<1.1.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.1" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.4" }
+mojo-compiler = ">=1.1.0,<1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }

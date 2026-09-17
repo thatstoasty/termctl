@@ -40,6 +40,7 @@ from termctl.terminal.screen import (
 )
 from termios.c import LocalFlag
 
+from termctl.terminal.suspend import remember_original_attributes
 from termios import Termios, WhenOption, set_cbreak, set_raw, tcgetattr, tcsetattr
 
 
@@ -207,6 +208,10 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         self.fd = sys.stdin
         self.original_state = tcgetattr(self.fd)
         self.state = self.original_state
+
+        # Published before raw mode is applied: a suspend handler has to put
+        # *these* back, and after the next two lines they are gone.
+        remember_original_attributes(self.fd, self.original_state)
         self.cursor_hidden = False
         self.bracketed_paste = False
         self.tracking_mouse_press = False
