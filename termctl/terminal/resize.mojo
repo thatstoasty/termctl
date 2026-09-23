@@ -24,14 +24,20 @@ selector. A wait may still return early and empty, since the signal interrupts
 from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import MutPointer
 from std.memory.alloc import unsafe_alloc
+from std.sys import CompilationTarget
 
 
 comptime SIGWINCH = 28
 """The window-change signal, on both macOS and Linux."""
 comptime _F_SETFL = 4
 """`fcntl` request for setting descriptor flags."""
-comptime _O_NONBLOCK = 0x0004
-"""Flag making reads return rather than block when the pipe is empty."""
+comptime _O_NONBLOCK = 0x0004 if CompilationTarget.is_macos() else 0x800
+"""Flag making reads return rather than block when the pipe is empty.
+
+The value differs between platforms. With the macOS value on Linux the pipe
+stays blocking, and `drain`, which reads until the pipe is empty, never
+returns from its last read -- so the first resize freezes the application.
+"""
 
 
 def _init_slot() -> Optional[Pointer[NoneType, MutUntrackedOrigin]]:
