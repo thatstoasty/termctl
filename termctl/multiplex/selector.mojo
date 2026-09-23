@@ -13,9 +13,22 @@ trait Selector(Deinitable, Movable):
     for example to store context information, a callback, etc.
 
     A selector can use various implementations (select(), poll(), epoll()...)
-    depending on the platform. The default `Selector` class uses the most
-    efficient implementation on the current platform.
+    depending on the platform. `DefaultSelector` picks the native one for the
+    target at compile time.
     """
+
+    def __init__(out self) raises:
+        """Create a selector, ready for file descriptors to be registered.
+
+        Required so that `DefaultSelector` can be constructed. It picks a
+        backend with a compile-time conditional, and a type chosen that way
+        only offers what this trait promises. A backend whose constructor
+        cannot fail may declare it without `raises`.
+
+        Raises:
+            Error: If the backend cannot create its kernel resources.
+        """
+        ...
 
     def register(mut self, file_descriptor: FileDescriptor, events_to_monitor: Event) raises -> None:
         """Register a file object.

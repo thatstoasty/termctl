@@ -44,8 +44,12 @@ comptime SIG_DFL = 0
 """The default disposition, as a null handler."""
 comptime _F_SETFL = 4
 """`fcntl` request for setting descriptor flags."""
-comptime _O_NONBLOCK = 0x0004
-"""Flag making reads return rather than block when the pipe is empty."""
+comptime _O_NONBLOCK = 0x0004 if _MACOS else 0x800
+"""Flag making reads return rather than block when the pipe is empty.
+
+The value differs between platforms. With the macOS value on Linux the pipe
+stays blocking, and `drain` on an empty pipe never returns.
+"""
 comptime _MAX_CLEANUP = 128
 """Room for the cleanup sequence in the watcher's own storage."""
 

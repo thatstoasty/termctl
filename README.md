@@ -35,7 +35,7 @@ There's two ways to build `termctl` from source: directly from the Git repositor
 Run the following commands in your terminal:
 
 ```bash
-pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.2.0" && pixi install
+pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.2.1" && pixi install
 ```
 
 #### Building from source: Local
@@ -338,41 +338,24 @@ from std.sys import CompilationTarget
 from termctl.event.read import EventReader
 from termctl.terminal.tty import TTY, Mode
 from termctl.event.event import Char, KeyEvent
+from termctl.multiplex import DefaultSelector
 
 def main() raises -> None:
     print("Reading events from terminal. Press keys or click mouse (press 'q' to exit)...")
-    comptime if CompilationTarget.is_macos():
-        from termctl.multiplex.kqueue import KQueueSelector
-        var tty = TTY[Mode.RAW]()
-        try:
-            var reader = EventReader[KQueueSelector](KQueueSelector())
-            while True:
-                var event = reader.read()
-                if event.isa[KeyEvent]():
-                    print(event[KeyEvent].code, end="\r\n")
-                    if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
-                        print("Exiting on 'q' key press.", end="\r\n")
-                        break
-                else:
-                    print("Received event:", event, end="\r\n")
-        finally:
-            tty^.restore()
-    else:
-        from termctl.multiplex.select import SelectSelector
-        var tty = TTY[Mode.RAW]()
-        try:
-            var reader = EventReader[SelectSelector](SelectSelector())
-            while True:
-                var event = reader.read()
-                if event.isa[KeyEvent]():
-                    print(event[KeyEvent].code, end="\r\n")
-                    if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
-                        print("Exiting on 'q' key press.", end="\r\n")
-                        break
-                else:
-                    print("Received event:", event, end="\r\n")
-        finally:
-            tty^.restore()
+    var tty = TTY[Mode.RAW]()
+    try:
+        var reader = EventReader(DefaultSelector())
+        while True:
+            var event = reader.read()
+            if event.isa[KeyEvent]():
+                print(event[KeyEvent].code, end="\r\n")
+                if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
+                    print("Exiting on 'q' key press.", end="\r\n")
+                    break
+            else:
+                print("Received event:", event, end="\r\n")
+    finally:
+        tty^.restore()
 ```
 
 ## TODO
