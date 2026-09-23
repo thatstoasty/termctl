@@ -23,7 +23,7 @@ format = [{ task = "mojo_format" }]
 
 [package]
 name = "termctl"
-version = "0.2.0"
+version = "0.2.1"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.*" }
