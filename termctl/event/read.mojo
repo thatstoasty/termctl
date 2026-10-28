@@ -155,14 +155,11 @@ struct EventReader[T: Selector](Movable):
             if not internal_event:
                 return None
 
-            ref value = internal_event.value()
-            if not value.is_event():
+            var event = internal_event.value().as_event()
+            if not event:
                 continue
 
-            ref event = value.as_event()
-            if event.isa[KeyEvent]():
-                return Optional[Event](Event(event[KeyEvent]))
-            return Optional[Event](event.copy())
+            return event
 
     def read(mut self) raises -> Event:
         """Block until a public event is available.

@@ -1,7 +1,5 @@
 """Internal event types used by the parser, not exposed in the public API."""
-from std.utils.variant import Variant
-
-from termctl.event.event import Char, Event, InternalEventType, KeyboardEnhancementFlags
+from termctl.event.event import Event, KeyboardEnhancementFlags
 
 
 # ============================================================================
@@ -10,7 +8,7 @@ from termctl.event.event import Char, Event, InternalEventType, KeyboardEnhancem
 
 
 @fieldwise_init
-struct CursorPosition(ImplicitlyCopyable, InternalEventType, TrivialRegisterPassable, Writable):
+struct CursorPosition(Equatable, ImplicitlyCopyable, TrivialRegisterPassable, Writable):
     """A cursor position response (column, row)."""
 
     var column: UInt16
@@ -19,106 +17,30 @@ struct CursorPosition(ImplicitlyCopyable, InternalEventType, TrivialRegisterPass
     """The cursor row position (0-based)."""
 
 
-@fieldwise_init
-struct KeyboardEnhancementFlagsResponse(ImplicitlyCopyable, InternalEventType, TrivialRegisterPassable, Writable):
-    """The progressive keyboard enhancement flags enabled by the terminal."""
-
-    var flags: KeyboardEnhancementFlags
-    """The progressive keyboard enhancement flags enabled by the terminal."""
-
-
-@fieldwise_init
-struct PrimaryDeviceAttributes(ImplicitlyCopyable, InternalEventType, TrivialRegisterPassable, Writable):
-    """Attributes and architectural class of the terminal.
-
-    This is a stub - the response is not exposed in the public API.
-    """
-
-    pass
-
-
 # ============================================================================
 # Internal Event
 # ============================================================================
 
 
-struct InternalEvent(Copyable, Writable):
+__enum InternalEvent(ImplicitlyCopyable, Writable):
     """An internal event.
 
     Encapsulates publicly available Event with additional internal
     events that shouldn't be publicly available to the crate users.
     """
 
-    var value: Variant[
-        Event,
-        CursorPosition,
-        KeyboardEnhancementFlagsResponse,
-        PrimaryDeviceAttributes,
-    ]
-    """The value of the internal event, which can be one of the following types:
-        - Event: A regular event.
-        - CursorPosition: A response to a cursor position query.
-        - KeyboardEnhancementFlagsResponse: A response to a keyboard enhancement flags query.
-        - PrimaryDeviceAttributes: A response to a primary device attributes query.
+    case event(Event)
+    """A regular event."""
+    case cursor_position(CursorPosition)
+    """A response to a cursor position query."""
+    case keyboard_enhancement_flags(KeyboardEnhancementFlags)
+    """A response to a keyboard enhancement flags query."""
+    case primary_device_attributes
+    """A response to a primary device attributes query.
+
+    The attributes and architectural class of the terminal are not exposed in
+    the public API, so the response carries nothing.
     """
-
-    @implicit
-    def __init__(out self, var event: Event):
-        """Wraps a regular public `Event` as an `InternalEvent`.
-
-        Args:
-            event: The event to wrap.
-        """
-        self.value = event^
-
-    @implicit
-    def __init__(out self, position: CursorPosition):
-        """Wraps a `CursorPosition` response as an `InternalEvent`.
-
-        Args:
-            position: The cursor position response to wrap.
-        """
-        self.value = position
-
-    @implicit
-    def __init__(out self, flags: KeyboardEnhancementFlagsResponse):
-        """Wraps a `KeyboardEnhancementFlagsResponse` as an `InternalEvent`.
-
-        Args:
-            flags: The keyboard enhancement flags response to wrap.
-        """
-        self.value = flags
-
-    @implicit
-    def __init__(out self, attrs: PrimaryDeviceAttributes):
-        """Wraps `PrimaryDeviceAttributes` as an `InternalEvent`.
-
-        Args:
-            attrs: The primary device attributes response to wrap.
-        """
-        self.value = attrs
-
-    def isa[T: InternalEventType](self) -> Bool:
-        """Check if the internal event is of the specified type.
-
-        Parameters:
-            T: The internal event type to check against.
-
-        Returns:
-            True if the internal event holds a value of type `T`, False otherwise.
-        """
-        return self.value.isa[T]()
-
-    def __getitem_param__[T: InternalEventType](ref self) -> ref[origin_of(self.value)._get_owned_interior["value"]] T:
-        """Get the internal event as the specified type (asserts the type).
-
-        Parameters:
-            T: The internal event type to retrieve.
-
-        Returns:
-            A reference to the wrapped value as type `T`.
-        """
-        return self.value[T]
 
     def is_event(self) -> Bool:
         """Check if this is a regular Event.
@@ -126,7 +48,11 @@ struct InternalEvent(Copyable, Writable):
         Returns:
             True if the wrapped value is an `Event`, False otherwise.
         """
-        return self.value.isa[Event]()
+        match self:
+            case .event:
+                return True
+            case _:
+                return False
 
     def is_cursor_position(self) -> Bool:
         """Check if this is a CursorPosition response.
@@ -134,59 +60,71 @@ struct InternalEvent(Copyable, Writable):
         Returns:
             True if the wrapped value is a `CursorPosition`, False otherwise.
         """
-        return self.value.isa[CursorPosition]()
+        match self:
+            case .cursor_position:
+                return True
+            case _:
+                return False
 
     def is_keyboard_enhancement_flags(self) -> Bool:
-        """Check if this is a KeyboardEnhancementFlagsResponse.
+        """Check if this is a keyboard enhancement flags response.
 
         Returns:
-            True if the wrapped value is a `KeyboardEnhancementFlagsResponse`, False otherwise.
+            True if the wrapped value is a `KeyboardEnhancementFlags`, False otherwise.
         """
-        return self.value.isa[KeyboardEnhancementFlagsResponse]()
+        match self:
+            case .keyboard_enhancement_flags:
+                return True
+            case _:
+                return False
 
     def is_primary_device_attributes(self) -> Bool:
-        """Check if this is a PrimaryDeviceAttributes response.
+        """Check if this is a primary device attributes response.
 
         Returns:
-            True if the wrapped value is `PrimaryDeviceAttributes`, False otherwise.
+            True if this is a primary device attributes response, False otherwise.
         """
-        return self.value.isa[PrimaryDeviceAttributes]()
+        match self:
+            case .primary_device_attributes:
+                return True
+            case _:
+                return False
 
-    def as_event(ref self) -> ref[origin_of(self.value)._get_owned_interior["value"]] Event:
-        """Get the Event (asserts this is an Event).
+    def as_event(self) -> Optional[Event]:
+        """Get the Event, if this is one.
 
         Returns:
-            A reference to the wrapped `Event`.
+            The wrapped `Event`, or None if this is another kind of response.
         """
-        return self.value[Event]
+        match self:
+            case .event(value):
+                return value
+            case _:
+                return None
 
-    def as_cursor_position(ref self) -> ref[origin_of(self.value)._get_owned_interior["value"]] CursorPosition:
-        """Get the CursorPosition (asserts this is a CursorPosition).
+    def as_cursor_position(self) -> Optional[CursorPosition]:
+        """Get the CursorPosition, if this is one.
 
         Returns:
-            A reference to the wrapped `CursorPosition`.
+            The wrapped `CursorPosition`, or None if this is another kind of event.
         """
-        return self.value[CursorPosition]
+        match self:
+            case .cursor_position(value):
+                return value
+            case _:
+                return None
 
-    def as_keyboard_enhancement_flags(
-        ref self,
-    ) -> ref[origin_of(self.value)._get_owned_interior["value"]] KeyboardEnhancementFlagsResponse:
-        """Get the KeyboardEnhancementFlagsResponse.
+    def as_keyboard_enhancement_flags(self) -> Optional[KeyboardEnhancementFlags]:
+        """Get the keyboard enhancement flags, if this is a response to that query.
 
         Returns:
-            A reference to the wrapped `KeyboardEnhancementFlagsResponse`.
+            The wrapped `KeyboardEnhancementFlags`, or None if this is another kind of event.
         """
-        return self.value[KeyboardEnhancementFlagsResponse]
-
-    def as_primary_device_attributes(
-        ref self,
-    ) -> ref[origin_of(self.value)._get_owned_interior["value"]] PrimaryDeviceAttributes:
-        """Get the PrimaryDeviceAttributes.
-
-        Returns:
-            A reference to the wrapped `PrimaryDeviceAttributes`.
-        """
-        return self.value[PrimaryDeviceAttributes]
+        match self:
+            case .keyboard_enhancement_flags(value):
+                return value
+            case _:
+                return None
 
     def write_to(self, mut writer: Some[Writer]):
         """Writes a string representation of the internal event to the given writer.
@@ -194,34 +132,28 @@ struct InternalEvent(Copyable, Writable):
         Args:
             writer: The writer to write the string representation to.
         """
-        if self.value.isa[Event]():
-            writer.write(t"InternalEvent(Event({self.value[Event]})")
-        elif self.value.isa[CursorPosition]():
-            writer.write(t"InternalEvent(CursorPosition({self.value[CursorPosition]}))")
-        elif self.value.isa[KeyboardEnhancementFlagsResponse]():
-            writer.write(
-                t"InternalEvent(KeyboardEnhancementFlagsResponse({self.value[KeyboardEnhancementFlagsResponse]}))"
-            )
-        elif self.value.isa[PrimaryDeviceAttributes]():
-            writer.write(t"InternalEvent(PrimaryDeviceAttributes({self.value[PrimaryDeviceAttributes]}))")
-        else:
-            writer.write("InternalEvent(value=UNKNOWN)")
+        match self:
+            case .event(value):
+                writer.write(t"InternalEvent(Event({value}))")
+            case .cursor_position(value):
+                writer.write(t"InternalEvent(CursorPosition({value}))")
+            case .keyboard_enhancement_flags(value):
+                writer.write(t"InternalEvent(KeyboardEnhancementFlags({value}))")
+            case .primary_device_attributes:
+                writer.write("InternalEvent(PrimaryDeviceAttributes)")
 
     def write_repr_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the internal event to the given writer.
+        """Writes a representation of the internal event to the given writer.
 
         Args:
             writer: The writer to write the string representation to.
         """
-        if self.value.isa[Event]():
-            writer.write(t"InternalEvent(value=Event({self.value[Event]})")
-        elif self.value.isa[CursorPosition]():
-            writer.write(t"InternalEvent(value=CursorPosition({self.value[CursorPosition]}))")
-        elif self.value.isa[KeyboardEnhancementFlagsResponse]():
-            writer.write(
-                t"InternalEvent(value=KeyboardEnhancementFlagsResponse({self.value[KeyboardEnhancementFlagsResponse]}))"
-            )
-        elif self.value.isa[PrimaryDeviceAttributes]():
-            writer.write(t"InternalEvent(value=PrimaryDeviceAttributes({self.value[PrimaryDeviceAttributes]}))")
-        else:
-            writer.write("InternalEvent(value=UNKNOWN)")
+        match self:
+            case .event(value):
+                writer.write(t"InternalEvent(value=Event({value}))")
+            case .cursor_position(value):
+                writer.write(t"InternalEvent(value=CursorPosition({value}))")
+            case .keyboard_enhancement_flags(value):
+                writer.write(t"InternalEvent(value=KeyboardEnhancementFlags({value}))")
+            case .primary_device_attributes:
+                writer.write("InternalEvent(value=PrimaryDeviceAttributes)")

@@ -12,7 +12,7 @@ from termctl.event.parser import parse_event
 from termctl.event.timeout import PollTimeout
 from termctl.multiplex.event import Event as SelectEvent
 from termctl.multiplex.selector import Selector
-from termctl.event.event import Event, Resize, Resume, Suspend
+from termctl.event.event import Event, Resize
 from termctl.terminal.resize import ResizeWatcher
 from termctl.terminal.suspend import SuspendWatcher
 from termctl.terminal.size import terminal_size
@@ -282,15 +282,15 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
                 _ = self.resize.drain()
                 var size = terminal_size(self.tty)
                 if size:
-                    return InternalEvent(Event(Resize(size.value().columns, size.value().rows)))
+                    return InternalEvent.event(Event.resize(Resize(size.value().columns, size.value().rows)))
 
             var stopped = ready.get(Int(self.suspend.read_descriptor.value))
             if stopped and stopped.unsafe_value() & SelectEvent.READ:
                 var resumed = self.suspend.drain()
                 if resumed:
                     if resumed.value():
-                        return InternalEvent(Event(Resume()))
-                    return InternalEvent(Event(Suspend()))
+                        return InternalEvent.event(Event.resume)
+                    return InternalEvent.event(Event.suspend)
 
             var status = ready.get(Int(self.tty.value))
             if not status:

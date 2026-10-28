@@ -1,6 +1,6 @@
 from std.sys import CompilationTarget
 
-from termctl.event import EventReader, Char, FocusGained, FocusLost, KeyEvent
+from termctl.event import EventReader, KeyCode
 from termctl.terminal import FocusChange, TTY, Mode
 from termctl.multiplex import KQueueSelector, SelectSelector, Selector
 
@@ -8,17 +8,18 @@ from termctl.multiplex import KQueueSelector, SelectSelector, Selector
 def handle_events[T: Selector, //](mut reader: EventReader[T]) raises:
     while True:
         var event = reader.read()
-        if event.isa[KeyEvent]():
-            print(event[KeyEvent].code, end="\r\n")
-            if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
-                print("Exiting on 'q' key press.", end="\r\n")
-                break
-        elif event.isa[FocusGained]():
-            print("Focus gained", end="\r\n")
-        elif event.isa[FocusLost]():
-            print("Focus lost", end="\r\n")
-        else:
-            print("Received event:", event, end="\r\n")
+        match event:
+            case .key(key_event):
+                print(key_event.code, end="\r\n")
+                if key_event.code == KeyCode.from_string("q"):
+                    print("Exiting on 'q' key press.", end="\r\n")
+                    break
+            case .focus_gained:
+                print("Focus gained", end="\r\n")
+            case .focus_lost:
+                print("Focus lost", end="\r\n")
+            case _:
+                print("Received event:", event, end="\r\n")
 
 
 def main() raises -> None:
