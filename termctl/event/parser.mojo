@@ -156,6 +156,64 @@ def _char_to_digit(c: UInt8) -> Optional[UInt8]:
     return None
 
 
+def _parse_parameter(value: StringSlice) raises -> UInt8:
+    """Convert a CSI parameter to the number it spells.
+
+    A parameter is decimal text, so `Codepoint.ord` is not what reads it: that
+    returns the first character's codepoint, which turns "15" into 49 and
+    leaves every multi-digit parameter -- and every single digit -- wrong.
+
+    Args:
+        value: The parameter text, without its `;` or `:` separators.
+
+    Raises:
+        Error: If the text is not a number, or does not fit a parameter byte.
+
+    Returns:
+        The number the parameter spells.
+    """
+    var number: Int
+    try:
+        number = atol(value)
+    except:
+        raise could_not_parse_event_error()
+
+    if number < 0 or number > Int(UInt8.MAX):
+        raise could_not_parse_event_error()
+    return UInt8(number)
+
+
+def _parse_codepoint_parameter(value: StringSlice) raises -> Codepoint:
+    """Convert a CSI parameter to the codepoint it names.
+
+    The Kitty keyboard protocol writes a key's codepoint as decimal text, so
+    `\x1b[97u` names 'a' and `\x1b[57399u` names the keypad's 0. Reading the
+    text's own first character instead names '9' and '5'.
+
+    Args:
+        value: The parameter text, without its `;` or `:` separators.
+
+    Raises:
+        Error: If the text is not a number, or is not a Unicode codepoint.
+
+    Returns:
+        The codepoint the parameter names.
+    """
+    var number: Int
+    try:
+        number = atol(value)
+    except:
+        raise could_not_parse_event_error()
+
+    if number < 0 or number > Int(UInt32.MAX):
+        raise could_not_parse_event_error()
+
+    var codepoint = Codepoint.from_u32(UInt32(number))
+    if not codepoint:
+        raise could_not_parse_event_error()
+    return codepoint.value()
+
+
 # ============================================================================
 # Modifier Parsing
 # ============================================================================
@@ -245,140 +303,144 @@ def translate_functional_key_code(codepoint: Codepoint) -> Optional[Tuple[KeyCod
         A tuple of (KeyCode, KeyEventState) if codepoint is a recognized
         functional key, otherwise None.
     """
+    # The codepoint is compared as a number: `Codepoint` takes a byte, so
+    # `Codepoint(57441)` truncates to 97, which would match the letter 'a'.
+    var value = codepoint.to_u32()
+
     # Keypad keys (return with KEYPAD state)
-    if codepoint == Codepoint(57399):
+    if value == 57399:
         return (KeyCode.from_string("0"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57400):
+    elif value == 57400:
         return (KeyCode.from_string("1"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57401):
+    elif value == 57401:
         return (KeyCode.from_string("2"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57402):
+    elif value == 57402:
         return (KeyCode.from_string("3"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57403):
+    elif value == 57403:
         return (KeyCode.from_string("4"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57404):
+    elif value == 57404:
         return (KeyCode.from_string("5"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57405):
+    elif value == 57405:
         return (KeyCode.from_string("6"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57406):
+    elif value == 57406:
         return (KeyCode.from_string("7"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57407):
+    elif value == 57407:
         return (KeyCode.from_string("8"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57408):
+    elif value == 57408:
         return (KeyCode.from_string("9"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57409):
+    elif value == 57409:
         return (KeyCode.from_string("."), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57410):
+    elif value == 57410:
         return (KeyCode.from_string("/"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57411):
+    elif value == 57411:
         return (KeyCode.from_string("*"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57412):
+    elif value == 57412:
         return (KeyCode.from_string("-"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57413):
+    elif value == 57413:
         return (KeyCode.from_string("+"), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57414):
+    elif value == 57414:
         return (KeyCode.enter, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57415):
+    elif value == 57415:
         return (KeyCode.from_string("="), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57416):
+    elif value == 57416:
         return (KeyCode.from_string(","), KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57417):
+    elif value == 57417:
         return (KeyCode.left, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57418):
+    elif value == 57418:
         return (KeyCode.right, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57419):
+    elif value == 57419:
         return (KeyCode.up, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57420):
+    elif value == 57420:
         return (KeyCode.down, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57421):
+    elif value == 57421:
         return (KeyCode.page_up, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57422):
+    elif value == 57422:
         return (KeyCode.page_down, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57423):
+    elif value == 57423:
         return (KeyCode.home, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57424):
+    elif value == 57424:
         return (KeyCode.end, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57425):
+    elif value == 57425:
         return (KeyCode.insert, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57426):
+    elif value == 57426:
         return (KeyCode.delete, KeyEventState.KEYPAD)
-    elif codepoint == Codepoint(57427):
+    elif value == 57427:
         return (KeyCode.keypad_begin, KeyEventState.KEYPAD)
 
     # Lock and function keys (return with empty state)
-    elif codepoint == Codepoint(57358):
+    elif value == 57358:
         return (KeyCode.caps_lock, KeyEventState.NONE)
-    elif codepoint == Codepoint(57359):
+    elif value == 57359:
         return (KeyCode.scroll_lock, KeyEventState.NONE)
-    elif codepoint == Codepoint(57360):
+    elif value == 57360:
         return (KeyCode.num_lock, KeyEventState.NONE)
-    elif codepoint == Codepoint(57361):
+    elif value == 57361:
         return (KeyCode.print_screen, KeyEventState.NONE)
-    elif codepoint == Codepoint(57362):
+    elif value == 57362:
         return (KeyCode.pause, KeyEventState.NONE)
-    elif codepoint == Codepoint(57363):
+    elif value == 57363:
         return (KeyCode.menu, KeyEventState.NONE)
-    elif codepoint >= Codepoint(57376) and codepoint <= Codepoint(57398):
+    elif value >= 57376 and value <= 57398:
         # F13-F35
-        var fn_num = UInt8(codepoint.to_u32() - 57376 + 13)
+        var fn_num = UInt8(value - 57376 + 13)
         return (KeyCode.function(fn_num), KeyEventState.NONE)
 
     # Media keys
-    elif codepoint == Codepoint(57428):
+    elif value == 57428:
         return (KeyCode.media(MediaKeyCode.Play), KeyEventState.NONE)
-    elif codepoint == Codepoint(57429):
+    elif value == 57429:
         return (KeyCode.media(MediaKeyCode.Pause), KeyEventState.NONE)
-    elif codepoint == Codepoint(57430):
+    elif value == 57430:
         return (KeyCode.media(MediaKeyCode.PlayPause), KeyEventState.NONE)
-    elif codepoint == Codepoint(57431):
+    elif value == 57431:
         return (KeyCode.media(MediaKeyCode.Reverse), KeyEventState.NONE)
-    elif codepoint == Codepoint(57432):
+    elif value == 57432:
         return (KeyCode.media(MediaKeyCode.Stop), KeyEventState.NONE)
-    elif codepoint == Codepoint(57433):
+    elif value == 57433:
         return (KeyCode.media(MediaKeyCode.FastForward), KeyEventState.NONE)
-    elif codepoint == Codepoint(57434):
+    elif value == 57434:
         return (KeyCode.media(MediaKeyCode.Rewind), KeyEventState.NONE)
-    elif codepoint == Codepoint(57435):
+    elif value == 57435:
         return (KeyCode.media(MediaKeyCode.TrackNext), KeyEventState.NONE)
-    elif codepoint == Codepoint(57436):
+    elif value == 57436:
         return (KeyCode.media(MediaKeyCode.TrackPrevious), KeyEventState.NONE)
-    elif codepoint == Codepoint(57437):
+    elif value == 57437:
         return (KeyCode.media(MediaKeyCode.Record), KeyEventState.NONE)
-    elif codepoint == Codepoint(57438):
+    elif value == 57438:
         return (KeyCode.media(MediaKeyCode.LowerVolume), KeyEventState.NONE)
-    elif codepoint == Codepoint(57439):
+    elif value == 57439:
         return (KeyCode.media(MediaKeyCode.RaiseVolume), KeyEventState.NONE)
-    elif codepoint == Codepoint(57440):
+    elif value == 57440:
         return (KeyCode.media(MediaKeyCode.MuteVolume), KeyEventState.NONE)
 
     # Modifier keys
-    elif codepoint == Codepoint(57441):
+    elif value == 57441:
         return (KeyCode.modifier(ModifierKeyCode.LeftShift), KeyEventState.NONE)
-    elif codepoint == Codepoint(57442):
+    elif value == 57442:
         return (KeyCode.modifier(ModifierKeyCode.LeftControl), KeyEventState.NONE)
-    elif codepoint == Codepoint(57443):
+    elif value == 57443:
         return (KeyCode.modifier(ModifierKeyCode.LeftAlt), KeyEventState.NONE)
-    elif codepoint == Codepoint(57444):
+    elif value == 57444:
         return (KeyCode.modifier(ModifierKeyCode.LeftSuper), KeyEventState.NONE)
-    elif codepoint == Codepoint(57445):
+    elif value == 57445:
         return (KeyCode.modifier(ModifierKeyCode.LeftHyper), KeyEventState.NONE)
-    elif codepoint == Codepoint(57446):
+    elif value == 57446:
         return (KeyCode.modifier(ModifierKeyCode.LeftMeta), KeyEventState.NONE)
-    elif codepoint == Codepoint(57447):
+    elif value == 57447:
         return (KeyCode.modifier(ModifierKeyCode.RightShift), KeyEventState.NONE)
-    elif codepoint == Codepoint(57448):
+    elif value == 57448:
         return (KeyCode.modifier(ModifierKeyCode.RightControl), KeyEventState.NONE)
-    elif codepoint == Codepoint(57449):
+    elif value == 57449:
         return (KeyCode.modifier(ModifierKeyCode.RightAlt), KeyEventState.NONE)
-    elif codepoint == Codepoint(57450):
+    elif value == 57450:
         return (KeyCode.modifier(ModifierKeyCode.RightSuper), KeyEventState.NONE)
-    elif codepoint == Codepoint(57451):
+    elif value == 57451:
         return (KeyCode.modifier(ModifierKeyCode.RightHyper), KeyEventState.NONE)
-    elif codepoint == Codepoint(57452):
+    elif value == 57452:
         return (KeyCode.modifier(ModifierKeyCode.RightMeta), KeyEventState.NONE)
-    elif codepoint == Codepoint(57453):
+    elif value == 57453:
         return (KeyCode.modifier(ModifierKeyCode.IsoLevel3Shift), KeyEventState.NONE)
-    elif codepoint == Codepoint(57454):
+    elif value == 57454:
         return (KeyCode.modifier(ModifierKeyCode.IsoLevel5Shift), KeyEventState.NONE)
 
     return None
@@ -738,10 +800,10 @@ def parse_csi_modifier_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origi
         # Try to parse modifier:kind format
         var mod_parts = parts[1].split(":")
         if len(mod_parts) >= 1 and mod_parts[0].count_codepoints() > 0:
-            var modifier_mask = UInt8(Codepoint.ord(mod_parts[0]).to_u32())
+            var modifier_mask = _parse_parameter(mod_parts[0])
             modifiers = parse_modifiers(modifier_mask)
             if len(mod_parts) >= 2:
-                var kind_code = UInt8(Codepoint.ord(mod_parts[1]).to_u32())
+                var kind_code = _parse_parameter(mod_parts[1])
                 kind = parse_key_event_kind(kind_code)
     elif len(buffer) > 3:
         # Try to parse single digit modifier
@@ -812,7 +874,7 @@ def parse_csi_special_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origin
     if len(parts) < 1 or parts[0].byte_length() == 0:
         raise could_not_parse_event_error()
 
-    var first = UInt8(Codepoint.ord(parts[0]).to_u32())
+    var first = _parse_parameter(parts[0])
 
     var modifiers = KeyModifiers.NONE
     var kind = KeyEventKind.Press
@@ -822,11 +884,11 @@ def parse_csi_special_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origin
         # Try to parse modifier:kind format
         var mod_parts = String(parts[1]).split(":")
         if len(mod_parts) >= 1 and mod_parts[0].byte_length() > 0:
-            var modifier_mask = UInt8(Codepoint.ord(mod_parts[0]).to_u32())
+            var modifier_mask = _parse_parameter(mod_parts[0])
             modifiers = parse_modifiers(modifier_mask)
             state = parse_modifiers_to_state(modifier_mask)
             if len(mod_parts) >= 2:
-                var kind_code = UInt8(Codepoint.ord(mod_parts[1]).to_u32())
+                var kind_code = _parse_parameter(mod_parts[1])
                 kind = parse_key_event_kind(kind_code)
 
     var keycode: KeyCode
@@ -894,7 +956,7 @@ def parse_csi_u_encoded_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, orig
     if len(codepoint_parts) < 1 or codepoint_parts[0].count_codepoints() == 0:
         raise could_not_parse_event_error()
 
-    var codepoint = Codepoint.ord(codepoint_parts[0])
+    var codepoint = _parse_codepoint_parameter(codepoint_parts[0])
 
     # Parse modifiers and kind
     var modifiers = KeyModifiers.NONE
@@ -904,11 +966,11 @@ def parse_csi_u_encoded_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, orig
     if len(parts) > 1:
         var mod_parts = parts[1].split(":")
         if len(mod_parts) >= 1 and mod_parts[0].count_codepoints() > 0:
-            var modifier_mask = UInt8(Codepoint.ord(mod_parts[0]).to_u32())
+            var modifier_mask = _parse_parameter(mod_parts[0])
             modifiers = parse_modifiers(modifier_mask)
             state_from_modifiers = parse_modifiers_to_state(modifier_mask)
             if len(mod_parts) >= 2:
-                var kind_code = UInt8(Codepoint.ord(mod_parts[1]).to_u32())
+                var kind_code = _parse_parameter(mod_parts[1])
                 kind = parse_key_event_kind(kind_code)
 
     # Translate the codepoint to a keycode
@@ -959,7 +1021,7 @@ def parse_csi_u_encoded_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, orig
 
     # Handle shifted alternate keycode
     if modifiers.contains(KeyModifiers.SHIFT) and len(codepoint_parts) > 1:
-        var shifted_codepoint = Codepoint.ord(codepoint_parts[1])
+        var shifted_codepoint = _parse_codepoint_parameter(codepoint_parts[1])
         if shifted_codepoint <= Codepoint(0x10FFFF):
             keycode = KeyCode.char(shifted_codepoint)
             modifiers.remove(KeyModifiers.SHIFT)
