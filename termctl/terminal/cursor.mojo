@@ -1,5 +1,5 @@
 """Terminal cursor movement and color control sequences."""
-from mist.color import AnyColor, NoColor
+from mist.color import Color
 from termctl.terminal.query import get_cursor_color
 from termctl.terminal.sgr import BEL, CSI, OSC
 
@@ -289,7 +289,7 @@ struct Cursor:
         restore_cursor_position()
 
     @staticmethod
-    def set_color(color: AnyColor, *, initial_color: AnyColor = NoColor()) raises -> CursorColor:
+    def set_color(color: Color, *, initial_color: Color = Color.ascii) raises -> CursorColor:
         """Sets the cursor color and returns a `CursorColor` instance, which will reset the cursor color to its original value on destruction.
 
         Terminal must be in raw mode to query the initial color.
@@ -304,18 +304,23 @@ struct Cursor:
         Raises:
             Error: If querying the terminal for the initial cursor color fails.
         """
-        var original_color = get_cursor_color() if initial_color.isa[NoColor]() else initial_color.copy()
+        var original_color: Color
+        match initial_color:
+            case .ascii:
+                original_color = get_cursor_color()
+            case _:
+                original_color = initial_color
         set_cursor_color(color)
         return CursorColor(original_color^)
 
 
-def set_cursor_color(color: AnyColor) -> None:
+def set_cursor_color(color: Color) -> None:
     """Sets the cursor color.
 
     Args:
         color: The color to set.
     """
-    print(OSC, "12;#", color.as_hex_string(), BEL, sep="", end="")
+    print(OSC, "12;#", color.to_hex_str(), BEL, sep="", end="")
 
 
 @fieldwise_init
@@ -323,7 +328,7 @@ def set_cursor_color(color: AnyColor) -> None:
 struct CursorColor(Deinitable where False, Movable):
     """Linear struct that restores the cursor's original color on destruction."""
 
-    var original_color: AnyColor
+    var original_color: Color
     """The original color of the cursor before it was changed."""
 
     def reset(deinit self) -> None:

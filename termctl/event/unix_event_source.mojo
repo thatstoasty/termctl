@@ -1,5 +1,6 @@
 """Unix event source for terminal input handling."""
 
+from std.io import RawFileDescriptor
 from std.sys import stdin
 from std.sys._libc_errno import get_errno, ErrNo
 from std.collections import Deque
@@ -51,9 +52,9 @@ def read[origin: MutOrigin, //](fd: c_int, buf: MutPointer[NoneType, origin], si
         ErrNo: The errno value if the `read()` call fails.
     """
     # Declared with the same types the standard library uses for `read`. A
-    # symbol may only be declared one way per binary, and `FileDescriptor.read`
+    # symbol may only be declared one way per binary, and `RawFileDescriptor.read`
     # gets there first whenever both are reachable.
-    var result = c_ssize_t(external_call["read", Int](Int(fd), buf, Int(size)))
+    var result = external_call["read", c_ssize_t](c_int(fd), buf, c_size_t(size))
     if result == -1:
         raise get_errno()
     return result
@@ -131,7 +132,7 @@ struct Parser(Movable):
 
 
 def _read_from_tty(
-    tty: FileDescriptor,
+    tty: RawFileDescriptor,
     mut tty_buffer: Array[UInt8, TTY_BUFFER_SIZE],
 ) raises -> Optional[Int]:
     """Read from a TTY until data is available or the read would block.
@@ -186,7 +187,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
     """Parser for buffering and converting bytes to events."""
     var tty_buffer: Array[UInt8, TTY_BUFFER_SIZE]
     """Buffer for reading from TTY."""
-    var tty: FileDescriptor
+    var tty: RawFileDescriptor
     """TTY file descriptor."""
     var selector: Self.T
     """Selector used to multiplex the TTY."""
@@ -195,7 +196,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
     var suspend: SuspendWatcher
     """Makes Ctrl+Z safe, and readable alongside terminal input."""
 
-    def __init__(out self, tty: FileDescriptor, var selector: Self.T) raises:
+    def __init__(out self, tty: RawFileDescriptor, var selector: Self.T) raises:
         """Initialize the event source with a specific file descriptor and selector.
 
         Args:
@@ -276,14 +277,14 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
 
             # A resize is reported before pending input, so an application
             # relayouts before it interprets the keystroke that follows.
-            var resized = ready.get(self.resize.read_descriptor.value)
+            var resized = ready.get(Int(self.resize.read_descriptor.value))
             if resized and resized.unsafe_value() & SelectEvent.READ:
                 _ = self.resize.drain()
                 var size = terminal_size(self.tty)
                 if size:
                     return InternalEvent(Event(Resize(size.value().columns, size.value().rows)))
 
-            var stopped = ready.get(self.suspend.read_descriptor.value)
+            var stopped = ready.get(Int(self.suspend.read_descriptor.value))
             if stopped and stopped.unsafe_value() & SelectEvent.READ:
                 var resumed = self.suspend.drain()
                 if resumed:
@@ -291,7 +292,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
                         return InternalEvent(Event(Resume()))
                     return InternalEvent(Event(Suspend()))
 
-            var status = ready.get(self.tty.value)
+            var status = ready.get(Int(self.tty.value))
             if not status:
                 continue
 

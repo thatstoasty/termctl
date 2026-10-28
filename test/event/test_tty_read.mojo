@@ -1,10 +1,11 @@
+from std.io import RawFileDescriptor
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from termctl.event.unix_event_source import TTY_BUFFER_SIZE, _read_from_tty
 
 
-def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
+def _pipe() raises -> Tuple[RawFileDescriptor, RawFileDescriptor]:
     """Create a pipe to stand in for a terminal.
 
     Returns:
@@ -16,10 +17,10 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
-    return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))
+    return (RawFileDescriptor(fds[0]), RawFileDescriptor(fds[1]))
 
 
-def _close(fd: FileDescriptor):
+def _close(fd: RawFileDescriptor):
     """Close a file descriptor, ignoring failures.
 
     Args:

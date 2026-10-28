@@ -11,6 +11,7 @@ regular file is always ready and there is nothing to wait for. Rather than
 fail -- which would break `app < input.txt` -- this selector reports such a
 descriptor as ready on every call, which is what `select` and `poll` do too.
 """
+from std.io import RawFileDescriptor
 from std.collections import Dict, List
 from std.ffi import c_int, external_call, get_errno, ErrNo
 from std.sys import CompilationTarget
@@ -276,7 +277,7 @@ struct EpollSelector(Movable, Selector):
         except e:
             raise Error(t"Failed to initialize EpollSelector: {e}")
 
-    def register(mut self, file_descriptor: FileDescriptor, events_to_monitor: Event) raises -> None:
+    def register(mut self, file_descriptor: RawFileDescriptor, events_to_monitor: Event) raises -> None:
         """Watch a descriptor for readiness, adding to any events already watched.
 
         Args:
@@ -287,7 +288,7 @@ struct EpollSelector(Movable, Selector):
             Error: If `epoll_ctl()` fails for a reason other than the
                 descriptor being a regular file.
         """
-        var fd = file_descriptor.value
+        var fd = Int(file_descriptor.value)
         if fd in self.always_ready:
             self.always_ready[fd] |= events_to_monitor
             return
@@ -308,7 +309,7 @@ struct EpollSelector(Movable, Selector):
 
         self.registrations[fd] = watched
 
-    def unregister(mut self, file_descriptor: FileDescriptor, events_to_stop: Event) raises -> None:
+    def unregister(mut self, file_descriptor: RawFileDescriptor, events_to_stop: Event) raises -> None:
         """Stop watching a descriptor for some events, or all of them.
 
         Args:
@@ -319,7 +320,7 @@ struct EpollSelector(Movable, Selector):
             Error: If `epoll_ctl()` fails for a reason other than the
                 descriptor having been closed.
         """
-        var fd = file_descriptor.value
+        var fd = Int(file_descriptor.value)
         if fd in self.always_ready:
             var remaining = Event(self.always_ready[fd].value & ~events_to_stop.value)
             if remaining:

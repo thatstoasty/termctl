@@ -1,10 +1,10 @@
-from mist.color import RGBColor
+from mist.color import Color
 from termctl.terminal.query import get_background_color, get_terminal_size, has_dark_background
 from termctl.terminal.tty import TTY, Mode
 
 
 def main() raises -> None:
-    var color: RGBColor
+    var color: Color
     var rows: UInt16
     var columns: UInt16
     var is_dark_background: Bool

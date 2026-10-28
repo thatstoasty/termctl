@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -11,7 +12,7 @@ from termctl.multiplex.event import Event
 # backend would not link, let alone pass.
 
 
-def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
+def _pipe() raises -> Tuple[RawFileDescriptor, RawFileDescriptor]:
     """Create a pipe, so these tests do not depend on what stdin happens to be.
 
     Returns:
@@ -23,10 +24,10 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
-    return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))
+    return (RawFileDescriptor(fds[0]), RawFileDescriptor(fds[1]))
 
 
-def _close(fd: FileDescriptor):
+def _close(fd: RawFileDescriptor):
     """Close a file descriptor, ignoring failures.
 
     Args:
@@ -35,7 +36,7 @@ def _close(fd: FileDescriptor):
     _ = external_call["close", c_int](c_int(fd.value))
 
 
-def _ready_count[T: Selector](mut selector: T, fd: FileDescriptor) raises -> Int:
+def _ready_count[T: Selector](mut selector: T, fd: RawFileDescriptor) raises -> Int:
     """Uses a selector only through the trait, as `EventReader[T]` does.
 
     Parameters:
@@ -64,7 +65,7 @@ def test_default_selector_reports_a_readable_pipe() raises:
     write_fd.write_bytes("x".as_bytes())
     var ready = selector.select(0)
     assert_equal(len(ready), 1)
-    assert_true(Bool(ready[read_fd.value] & Event.READ))
+    assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
 
     selector.close()
     _close(read_fd)

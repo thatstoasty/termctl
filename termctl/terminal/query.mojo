@@ -3,20 +3,19 @@
 - https://github.com/Canop/xterm-query/tree/main
 - https://github.com/muesli/termenv/tree/master
 """
+from std.io import RawFileDescriptor
 from std import os
 from std import sys
 from std.collections import BitSet, Array
 from std.pathlib import Path
 
-from mist.color import RGBColor
+from mist.color import Color
 from termctl.terminal.sgr import BEL, CSI, ESC, OSC, ST
 from termctl.terminal.size import terminal_size
 from termctl.terminal.tty import TTY
 from termctl.terminal.xterm import XTermColor
 from termctl.multiplex.select import select, FileDescriptorBitSet, TimeValue
 from termios.tty import is_terminal_raw
-
-from mist import _hue as hue
 
 
 comptime EVENT_READ = 1
@@ -35,7 +34,7 @@ comptime suseconds_t = Int64
 
 
 def _select(
-    file_descriptor: FileDescriptor,
+    file_descriptor: RawFileDescriptor,
     mut readers: FileDescriptorBitSet,
     mut writers: BitSet[1],
     mut exceptions: BitSet[1],
@@ -62,7 +61,7 @@ def _select(
         List of (key, events) for ready file objects
         `events` is a bitwise mask of `EVENT_READ`|`EVENT_WRITE`.
     """
-    readers.set(file_descriptor.value)
+    readers.set(Int(file_descriptor.value))
 
     # `None` becomes a null `struct timeval *`, which blocks in the kernel until
     # the descriptor is ready. Previously it became a zero timeout, which polls.
@@ -81,15 +80,15 @@ def _select(
         tv^,
     )
 
-    if readers.test(file_descriptor.value):
-        readers.clear(file_descriptor.value)
+    if readers.test(Int(file_descriptor.value)):
+        readers.clear(Int(file_descriptor.value))
         return 0 | EVENT_READ
 
-    readers.clear(file_descriptor.value)
+    readers.clear(Int(file_descriptor.value))
     return 0
 
 
-def wait_for_input(file_descriptor: FileDescriptor, timeout: Int = 100000) raises -> None:
+def wait_for_input(file_descriptor: RawFileDescriptor, timeout: Int = 100000) raises -> None:
     """Waits for input from stdin.
 
     Args:
@@ -108,7 +107,7 @@ def wait_for_input(file_descriptor: FileDescriptor, timeout: Int = 100000) raise
             return
 
 
-def get_background_color() raises -> RGBColor:
+def get_background_color() raises -> Color:
     """Queries the terminal for the background color.
 
     Raises:
@@ -131,9 +130,7 @@ def has_dark_background() raises -> Bool:
     Returns:
         True if the terminal has a dark background, False otherwise.
     """
-    var color = hue.Color(get_background_color().value)
-    var _, _, luminance = color.hsl()
-    return luminance < 0.5
+    return get_background_color().to_hsl().L < 0.5
 
 
 @fieldwise_init
@@ -401,7 +398,7 @@ comptime CURSOR_COLOR_SEQUENCE = OSC + "12;?" + BEL
 """ANSI sequence to query the cursor color."""
 
 
-def get_cursor_color() raises -> RGBColor:
+def get_cursor_color() raises -> Color:
     """Queries the terminal for the cursor color.
 
     Raises:
@@ -409,7 +406,7 @@ def get_cursor_color() raises -> RGBColor:
         Error: Could not parse cursor color sequence as it is not a valid xterm color sequence.
 
     Returns:
-        An RGBColor representing the cursor color.
+        A `Color` representing the cursor color.
     """
     var result = query(CURSOR_COLOR_SEQUENCE)
     if not result.startswith("\033]12;"):

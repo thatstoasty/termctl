@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 from std.time import perf_counter_ns
@@ -6,7 +7,7 @@ from termctl.multiplex.event import Event
 from termctl.multiplex.select import SelectSelector
 
 
-def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
+def _pipe() raises -> Tuple[RawFileDescriptor, RawFileDescriptor]:
     """Create a pipe, so these tests do not depend on what stdin happens to be.
 
     Returns:
@@ -18,14 +19,14 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
-    return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))
+    return (RawFileDescriptor(fds[0]), RawFileDescriptor(fds[1]))
 
 
-def _write_byte(var fd: FileDescriptor):
+def _write_byte(var fd: RawFileDescriptor):
     """Write a single byte, making the pipe's read end readable.
 
     Declaring an `external_call["write", ...]` here collides with the stdlib's
-    own declaration of that symbol, so go through `FileDescriptor` instead.
+    own declaration of that symbol, so go through `RawFileDescriptor` instead.
 
     Args:
         fd: The write end of the pipe.
@@ -33,7 +34,7 @@ def _write_byte(var fd: FileDescriptor):
     fd.write_bytes("x".as_bytes())
 
 
-def _close(fd: FileDescriptor):
+def _close(fd: RawFileDescriptor):
     """Close a file descriptor, ignoring failures.
 
     Args:
@@ -91,8 +92,8 @@ def test_select_reports_ready_descriptor() raises -> None:
 
     var ready = selector.select(0)
     assert_equal(len(ready), 1)
-    assert_true(read_fd.value in ready)
-    assert_true(Bool(ready[read_fd.value] & Event.READ))
+    assert_true(Int(read_fd.value) in ready)
+    assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
 
     selector.close()
     _close(read_fd)
@@ -120,7 +121,7 @@ def test_select_blocking_timeout_returns_when_ready() raises -> None:
     var elapsed = _elapsed_micros(start)
 
     assert_equal(len(ready), 1)
-    assert_true(read_fd.value in ready)
+    assert_true(Int(read_fd.value) in ready)
     assert_true(elapsed < 1_000_000, String("blocking select should return at once, took ", elapsed, "us"))
 
     selector.close()

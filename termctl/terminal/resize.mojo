@@ -21,6 +21,7 @@ selector. A wait may still return early and empty, since the signal interrupts
 `kevent` first; a loop that retries finds the pipe readable on the next pass.
 """
 
+from std.io import RawFileDescriptor
 from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import MutPointer
 from std.memory.alloc import unsafe_alloc
@@ -87,15 +88,17 @@ def _on_sigwinch(signum: c_int) abi("C"):
     var byte = UInt8(1)
     # The signature must match the one the standard library already declares
     # for `write`, or the two conflict when lowering.
-    _ = external_call["write", Int](Int(descriptor), MutPointer(to=byte).unsafe_bitcast[NoneType](), Int(1))
+    _ = external_call["write", c_ssize_t](
+        c_int(descriptor), MutPointer(to=byte).unsafe_bitcast[NoneType](), c_size_t(1)
+    )
 
 
 struct ResizeWatcher(Movable):
     """Makes `SIGWINCH` visible to a selector as a readable descriptor."""
 
-    var read_descriptor: FileDescriptor
+    var read_descriptor: RawFileDescriptor
     """Becomes readable when the terminal has been resized."""
-    var write_descriptor: FileDescriptor
+    var write_descriptor: RawFileDescriptor
     """Written to by the signal handler. Not for callers."""
 
     def __init__(out self) raises:
@@ -108,8 +111,8 @@ struct ResizeWatcher(Movable):
         if external_call["pipe", c_int](descriptors.unsafe_ptr()) != 0:
             raise Error("Failed to create a pipe for resize notifications")
 
-        self.read_descriptor = FileDescriptor(Int(descriptors[0]))
-        self.write_descriptor = FileDescriptor(Int(descriptors[1]))
+        self.read_descriptor = RawFileDescriptor(descriptors[0])
+        self.write_descriptor = RawFileDescriptor(descriptors[1])
 
         # Draining must never block, or a spurious wake would hang the loop.
         _ = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptors[0]), c_int(_F_SETFL), c_int(_O_NONBLOCK))
@@ -145,8 +148,8 @@ struct ResizeWatcher(Movable):
         while True:
             # Matches the signature the standard library declares for `read`;
             # a symbol may only be declared one way per binary.
-            var count = external_call["read", Int](
-                Int(self.read_descriptor.value), sink.unsafe_ptr().unsafe_bitcast[NoneType](), Int(64)
+            var count = external_call["read", c_ssize_t](
+                self.read_descriptor.value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(64)
             )
             if count <= 0:
                 return seen

@@ -1,4 +1,5 @@
-from std.ffi import c_int, external_call
+from std.io import RawFileDescriptor
+from std.ffi import c_int, c_size_t, c_ssize_t, external_call
 from std.memory import MutPointer
 from std.sys import stdin
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
@@ -8,7 +9,7 @@ from std.sys import CompilationTarget
 from termctl.terminal.suspend import RESUME_BYTE, SIGCONT, SIGTSTP, SUSPEND_BYTE, SigAction, SuspendWatcher, _state
 
 
-def _write(descriptor: FileDescriptor, byte: UInt8):
+def _write(descriptor: RawFileDescriptor, byte: UInt8):
     """Puts a byte in the pipe, standing in for a signal handler.
 
     The handlers themselves are not exercised here: raising `SIGTSTP` would
@@ -20,10 +21,12 @@ def _write(descriptor: FileDescriptor, byte: UInt8):
         byte: What to write.
     """
     var value = byte
-    _ = external_call["write", Int](Int(descriptor.value), MutPointer(to=value).unsafe_bitcast[NoneType](), Int(1))
+    _ = external_call["write", c_ssize_t](
+        descriptor.value, MutPointer(to=value).unsafe_bitcast[NoneType](), c_size_t(1)
+    )
 
 
-def _is_nonblocking(descriptor: FileDescriptor) -> Bool:
+def _is_nonblocking(descriptor: RawFileDescriptor) -> Bool:
     """Asks the kernel, rather than the module, whether reads can block.
 
     Compared against the platform's own `O_NONBLOCK`, written out here, rather

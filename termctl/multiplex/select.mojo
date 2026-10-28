@@ -1,4 +1,5 @@
 """A `Selector` implementation backed by the POSIX `select` system call."""
+from std.io import RawFileDescriptor
 from std.collections import BitSet, Set
 from std.sys import stdin
 from std.memory import MutPointer
@@ -168,7 +169,7 @@ struct SelectSelector(Movable, Selector):
         self.writers = Set[Int]()
         self._highest_fd = 0
 
-    def register(mut self, file_descriptor: FileDescriptor, events_to_monitor: Event) raises -> None:
+    def register(mut self, file_descriptor: RawFileDescriptor, events_to_monitor: Event) raises -> None:
         """Register a file object.
 
         Args:
@@ -180,15 +181,15 @@ struct SelectSelector(Movable, Selector):
                 registration failure occurs.
         """
         if events_to_monitor & Event.READ:
-            self.readers.add(file_descriptor.value)
+            self.readers.add(Int(file_descriptor.value))
 
         if events_to_monitor & Event.WRITE:
-            self.writers.add(file_descriptor.value)
+            self.writers.add(Int(file_descriptor.value))
 
-        if file_descriptor.value > self._highest_fd:
-            self._highest_fd = file_descriptor.value
+        if Int(file_descriptor.value) > self._highest_fd:
+            self._highest_fd = Int(file_descriptor.value)
 
-    def unregister(mut self, file_descriptor: FileDescriptor, events_to_stop: Event) raises -> None:
+    def unregister(mut self, file_descriptor: RawFileDescriptor, events_to_stop: Event) raises -> None:
         """Unregister a file object.
 
         Args:
@@ -206,14 +207,14 @@ struct SelectSelector(Movable, Selector):
         # an event mask to indicate which sets the file descriptor should be removed from.
         if events_to_stop & Event.READ:
             try:
-                self.readers.remove(file_descriptor.value)
+                self.readers.remove(Int(file_descriptor.value))
             except:
                 # Should only raise KeyError which is fine to skip.
                 pass
 
         if events_to_stop & Event.WRITE:
             try:
-                self.writers.remove(file_descriptor.value)
+                self.writers.remove(Int(file_descriptor.value))
             except:
                 # Should only raise KeyError which is fine to skip.
                 pass
