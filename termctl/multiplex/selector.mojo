@@ -1,4 +1,5 @@
 """Defines the `Selector` trait shared by platform-specific I/O multiplexers."""
+from std.io import RawFileDescriptor
 from termctl.multiplex.event import Event
 
 
@@ -30,7 +31,7 @@ trait Selector(Deinitable, Movable):
         """
         ...
 
-    def register(mut self, file_descriptor: FileDescriptor, events_to_monitor: Event) raises -> None:
+    def register(mut self, file_descriptor: RawFileDescriptor, events_to_monitor: Event) raises -> None:
         """Register a file object.
 
         Args:
@@ -42,7 +43,7 @@ trait Selector(Deinitable, Movable):
         """
         ...
 
-    def unregister(mut self, file_descriptor: FileDescriptor, events_to_stop: Event) raises -> None:
+    def unregister(mut self, file_descriptor: RawFileDescriptor, events_to_stop: Event) raises -> None:
         """Unregister a file object.
 
         Args:

@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_true
 from std.time import perf_counter_ns
@@ -8,7 +9,7 @@ from termctl.multiplex.event import Event
 from termctl.multiplex.kqueue import KQueueSelector
 
 
-def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
+def _pipe() raises -> Tuple[RawFileDescriptor, RawFileDescriptor]:
     """Create a pipe, so these tests do not depend on what stdin happens to be.
 
     `kqueue` rejects EVFILT_READ on character devices such as /dev/null with
@@ -24,10 +25,10 @@ def _pipe() raises -> Tuple[FileDescriptor, FileDescriptor]:
     var fds = Array[c_int, 2](fill=0)
     if external_call["pipe", c_int](fds.unsafe_ptr()) == -1:
         raise Error(t"pipe() failed with errno: {get_errno()}")
-    return (FileDescriptor(Int(fds[0])), FileDescriptor(Int(fds[1])))
+    return (RawFileDescriptor(fds[0]), RawFileDescriptor(fds[1]))
 
 
-def _write_byte(var fd: FileDescriptor):
+def _write_byte(var fd: RawFileDescriptor):
     """Write a single byte, making the pipe's read end readable.
 
     Args:
@@ -36,7 +37,7 @@ def _write_byte(var fd: FileDescriptor):
     fd.write_bytes("x".as_bytes())
 
 
-def _close(fd: FileDescriptor):
+def _close(fd: RawFileDescriptor):
     """Close a file descriptor, ignoring failures.
 
     Args:
@@ -84,8 +85,8 @@ def test_kqueue_registration_does_not_consume_readiness() raises -> None:
 
         var ready = selector.select(0)
         assert_equal(len(ready), 1)
-        assert_true(read_fd.value in ready)
-        assert_true(Bool(ready[read_fd.value] & Event.READ))
+        assert_true(Int(read_fd.value) in ready)
+        assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
 
         selector.close()
         _close(read_fd)

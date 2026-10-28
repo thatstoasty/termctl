@@ -10,6 +10,7 @@ fixed. Without that the pointer is passed in a register where the callee
 expects the stack, and the call fails with `EFAULT`.
 """
 
+from std.io import RawFileDescriptor
 from std.ffi import c_int, c_ulong, external_call
 from std.memory import MutPointer
 from std.sys import CompilationTarget
@@ -92,7 +93,7 @@ def _ioctl[origin: MutOrigin, //](fd: c_int, request: c_ulong, out_size: MutPoin
     return external_call["ioctl", c_int, num_fixed_args=2](fd, request, out_size)
 
 
-def terminal_size(file_descriptor: FileDescriptor) -> Optional[Size]:
+def terminal_size(file_descriptor: RawFileDescriptor) -> Optional[Size]:
     """Reads the dimensions of the terminal behind a file descriptor.
 
     Cheap enough to call per frame: it is one syscall and touches neither the

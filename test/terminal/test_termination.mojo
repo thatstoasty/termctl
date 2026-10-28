@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.sys import stdin
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -25,7 +26,7 @@ def test_starts_disarmed() raises:
 
 
 def test_arming_records_what_the_handler_needs() raises:
-    guard_against_termination(FileDescriptor(7), _blank())
+    guard_against_termination(RawFileDescriptor(7), _blank())
 
     ref state = _restoration()[]
     assert_true(state.armed)
@@ -40,7 +41,7 @@ def test_arming_records_what_the_handler_needs() raises:
 
 
 def test_disarming_stops_restoration() raises:
-    guard_against_termination(FileDescriptor(7), _blank())
+    guard_against_termination(RawFileDescriptor(7), _blank())
     assert_true(_restoration()[].armed)
 
     stop_guarding_termination()
@@ -48,8 +49,8 @@ def test_disarming_stops_restoration() raises:
 
 
 def test_arming_again_replaces_the_earlier_registration() raises:
-    guard_against_termination(FileDescriptor(7), _blank())
-    guard_against_termination(FileDescriptor(9), _blank())
+    guard_against_termination(RawFileDescriptor(7), _blank())
+    guard_against_termination(RawFileDescriptor(9), _blank())
 
     assert_equal(Int(_restoration()[].descriptor), 9)
     assert_true(_restoration()[].armed)

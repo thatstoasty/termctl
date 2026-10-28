@@ -5,7 +5,7 @@
 * Control terminal screen and cursor behavior.
 * Read terminal events such as key presses and mouse events.
 
-![Mojo Version](https://img.shields.io/badge/Mojo%F0%9F%94%A5-1.1.0-orange)
+![Mojo Version](https://img.shields.io/badge/Mojo%F0%9F%94%A5-1.2.0-orange)
 ![Build Status](https://github.com/thatstoasty/termctl/actions/workflows/build.yml/badge.svg)
 ![Test Status](https://github.com/thatstoasty/termctl/actions/workflows/test.yml/badge.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -35,7 +35,7 @@ There's two ways to build `termctl` from source: directly from the Git repositor
 Run the following commands in your terminal:
 
 ```bash
-pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.2.1" && pixi install
+pixi add termctl --git "https://github.com/thatstoasty/termctl.git" --tag "v0.3.0" && pixi install
 ```
 
 #### Building from source: Local
@@ -232,13 +232,13 @@ def main():
 ### Session
 
 ```mojo
-from mist.color import RGBColor
+from mist.color import Color
 from termctl.terminal.cursor import set_cursor_color
 from termctl.terminal.screen import set_window_title, set_foreground_color, set_background_color
 
 def main() raises:
     var title = "My Application"
-    var color = RGBColor(0x1793D0)
+    var color = Color.rgb(0x1793D0)
 
     # Sets the terminal window title
     set_window_title(title)
@@ -337,7 +337,7 @@ from std.sys import CompilationTarget
 
 from termctl.event.read import EventReader
 from termctl.terminal.tty import TTY, Mode
-from termctl.event.event import Char, KeyEvent
+from termctl.event.event import KeyCode
 from termctl.multiplex import DefaultSelector
 
 def main() raises -> None:
@@ -347,13 +347,14 @@ def main() raises -> None:
         var reader = EventReader(DefaultSelector())
         while True:
             var event = reader.read()
-            if event.isa[KeyEvent]():
-                print(event[KeyEvent].code, end="\r\n")
-                if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
-                    print("Exiting on 'q' key press.", end="\r\n")
-                    break
-            else:
-                print("Received event:", event, end="\r\n")
+            match event:
+                case .key(key_event):
+                    print(key_event.code, end="\r\n")
+                    if key_event.code == KeyCode.from_string("q"):
+                        print("Exiting on 'q' key press.", end="\r\n")
+                        break
+                case _:
+                    print("Received event:", event, end="\r\n")
     finally:
         tty^.restore()
 ```

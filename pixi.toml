@@ -23,25 +23,25 @@ format = [{ task = "mojo_format" }]
 
 [package]
 name = "termctl"
-version = "0.2.1"
+version = "0.3.0"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.*" }
 
 [dependencies]
-mojo = ">=1.1.0,<1.2.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }
+mojo = "=1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.3" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.4.0" }
 
 [package.host-dependencies]
-mojo-compiler = ">=1.1.0,<1.2.0"
+mojo-compiler = "=1.2.0"
 
 [package.build-dependencies]
-mojo-compiler = ">=1.1.0,<1.2.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }
+mojo-compiler = "=1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.3" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.4.0" }
 
 [package.run-dependencies]
-mojo-compiler = ">=1.1.0,<1.2.0"
-termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.2" }
-mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.3.5" }
+mojo-compiler = "=1.2.0"
+termios = { git = "https://github.com/thatstoasty/mojo-termios.git", tag = "v0.2.3" }
+mist = { git = "https://github.com/thatstoasty/mist.git", tag = "v0.4.0" }

@@ -1,6 +1,6 @@
 from std.sys import CompilationTarget
 
-from termctl.event import EventReader, Char, KeyEvent, MouseEvent
+from termctl.event import EventReader, KeyCode
 from termctl.multiplex import Selector, SelectSelector, KQueueSelector
 from termctl.terminal import TTY, Mode, Mouse
 
@@ -8,15 +8,16 @@ from termctl.terminal import TTY, Mode, Mouse
 def handle_events[T: Selector, //](mut reader: EventReader[T]) raises -> None:
     while True:
         var event = reader.read()
-        if event.isa[KeyEvent]():
-            print(event[KeyEvent].code, end="\r\n")
-            if event[KeyEvent].code.isa[Char]() and event[KeyEvent].code[Char] == "q":
-                print("Exiting on 'q' key press.", end="\r\n")
-                break
-        elif event.isa[MouseEvent]():
-            print(event[MouseEvent], end="\r\n")
-        else:
-            print(t"Received event: {event}", end="\r\n")
+        match event:
+            case .key(key_event):
+                print(key_event.code, end="\r\n")
+                if key_event.code == KeyCode.from_string("q"):
+                    print("Exiting on 'q' key press.", end="\r\n")
+                    break
+            case .mouse(mouse_event):
+                print(mouse_event, end="\r\n")
+            case _:
+                print(t"Received event: {event}", end="\r\n")
 
 
 def main() raises -> None:

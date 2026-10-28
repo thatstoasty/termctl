@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.ffi import c_int, external_call
 from std.sys import CompilationTarget
 from std.testing import TestSuite, assert_false, assert_true
@@ -11,7 +12,7 @@ def _raise_sigwinch():
     _ = external_call["kill", c_int](pid, c_int(SIGWINCH))
 
 
-def _is_nonblocking(descriptor: FileDescriptor) -> Bool:
+def _is_nonblocking(descriptor: RawFileDescriptor) -> Bool:
     """Asks the kernel, rather than the module, whether reads can block.
 
     Compared against the platform's own `O_NONBLOCK`, written out here, rather

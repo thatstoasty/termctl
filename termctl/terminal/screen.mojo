@@ -1,5 +1,5 @@
 """Terminal screen, line, and scroll control sequences."""
-from mist.color import AnyColor
+from mist.color import Color
 from termctl.terminal.cursor import clear_screen, cursor_up_sequence
 from termctl.terminal.sgr import BEL, CSI, OSC
 
@@ -173,7 +173,7 @@ def reset_terminal() -> None:
     print(RESET_STYLE, sep="", end="")
 
 
-def set_foreground_color(color: AnyColor) -> None:
+def set_foreground_color(color: Color) -> None:
     """Sets the terminal foreground color.
 
     Args:
@@ -182,7 +182,7 @@ def set_foreground_color(color: AnyColor) -> None:
     print(OSC, "10;", color.sequence[False](), BEL, sep="", end="")
 
 
-def set_background_color(color: AnyColor) -> None:
+def set_background_color(color: Color) -> None:
     """Sets the terminal background color.
 
     Args:
@@ -271,7 +271,7 @@ struct Screen(ImplicitlyCopyable):
         delete_lines(n)
 
     @staticmethod
-    def set_foreground_color(color: AnyColor) -> None:
+    def set_foreground_color(color: Color) -> None:
         """Sets the terminal foreground color.
 
         Args:
@@ -280,7 +280,7 @@ struct Screen(ImplicitlyCopyable):
         set_foreground_color(color)
 
     @staticmethod
-    def set_background_color(color: AnyColor) -> None:
+    def set_background_color(color: Color) -> None:
         """Sets the terminal background color.
 
         Args:

@@ -1,3 +1,4 @@
+from std.io import RawFileDescriptor
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from termctl.terminal.size import Size, terminal_size
@@ -6,7 +7,7 @@ from termctl.terminal.size import Size, terminal_size
 def test_a_file_is_not_a_terminal() raises:
     var path = String("/tmp/termctl_test_size.txt")
     var handle = open(path, "w")
-    assert_false(terminal_size(FileDescriptor(handle._get_raw_fd())).__bool__())
+    assert_false(terminal_size(RawFileDescriptor(handle)).__bool__())
     handle.close()
 
 

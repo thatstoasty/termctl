@@ -11,8 +11,6 @@ Mouse and focus events are not enabled by default. You have to enable them with
 the EnableMouseCapture / EnableFocusChange commands.
 """
 
-from std.utils import Variant
-
 
 # ============================================================================
 # Keyboard Enhancement Flags (bitflags)
@@ -451,7 +449,7 @@ struct KeyEventKind(Equatable, TrivialRegisterPassable, Writable):
 
 
 @fieldwise_init
-struct MediaKeyCode(Equatable, KeyType, TrivialRegisterPassable):
+struct MediaKeyCode(Equatable, TrivialRegisterPassable, Writable):
     """Represents a media key."""
 
     var value: UInt8
@@ -543,7 +541,7 @@ struct MediaKeyCode(Equatable, KeyType, TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct ModifierKeyCode(Equatable, KeyType, TrivialRegisterPassable):
+struct ModifierKeyCode(Equatable, TrivialRegisterPassable, Writable):
     """Represents a modifier key.
 
     On macOS, control is "Control", alt is "Option", and super is "Command".
@@ -641,1037 +639,321 @@ struct ModifierKeyCode(Equatable, KeyType, TrivialRegisterPassable):
 # ============================================================================
 
 
-trait KeyType(Equatable, Writable):
-    """Marker trait for key types."""
-
-    pass
-
-
-@fieldwise_init
-struct Backspace(KeyType, TrivialRegisterPassable):
-    """Represents the Backspace key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Backspace is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Backspace")
-
-
-@fieldwise_init
-struct Enter(KeyType, TrivialRegisterPassable):
-    """Represents the Enter key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Enter is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Enter")
-
-
-@fieldwise_init
-struct Left(KeyType, TrivialRegisterPassable):
-    """Represents the Left key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Left is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Left")
-
-
-@fieldwise_init
-struct Right(KeyType, TrivialRegisterPassable):
-    """Represents the Right key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Right is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Right")
-
-
-@fieldwise_init
-struct Up(KeyType, TrivialRegisterPassable):
-    """Represents the Up key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Up is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Up")
-
-
-@fieldwise_init
-struct Down(KeyType, TrivialRegisterPassable):
-    """Represents the Down key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Down is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Down")
-
-
-@fieldwise_init
-struct Home(KeyType, TrivialRegisterPassable):
-    """Represents the Home key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Home is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Home")
-
-
-@fieldwise_init
-struct End(KeyType, TrivialRegisterPassable):
-    """Represents the End key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since End is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("End")
-
-
-@fieldwise_init
-struct PageUp(KeyType, TrivialRegisterPassable):
-    """Represents the Page Up key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since PageUp is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("PageUp")
-
-
-@fieldwise_init
-struct PageDown(ImplicitlyCopyable, KeyType):
-    """Represents the Page Down key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since PageDown is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("PageDown")
-
-
-@fieldwise_init
-struct Tab(KeyType, TrivialRegisterPassable):
-    """Represents the Tab key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Tab is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Tab")
-
-
-@fieldwise_init
-struct BackTab(KeyType, TrivialRegisterPassable):
-    """Represents the Back Tab key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since BackTab is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("BackTab")
-
-
-@fieldwise_init
-struct Delete(KeyType, TrivialRegisterPassable):
-    """Represents the Delete key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Delete is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Delete")
-
-
-@fieldwise_init
-struct Insert(KeyType, TrivialRegisterPassable):
-    """Represents the Insert key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Insert is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Insert")
-
-
-@fieldwise_init
-struct Null(KeyType, TrivialRegisterPassable):
-    """Represents a Null key event."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Null is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Null")
-
-
-@fieldwise_init
-struct Esc(KeyType, TrivialRegisterPassable):
-    """Represents the Escape key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Esc is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Esc")
-
-
-@fieldwise_init
-struct CapsLock(KeyType, TrivialRegisterPassable):
-    """Represents the Caps Lock key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since CapsLock is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("CapsLock")
-
-
-@fieldwise_init
-struct ScrollLock(KeyType, TrivialRegisterPassable):
-    """Represents the Scroll Lock key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since ScrollLock is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("ScrollLock")
-
-
-@fieldwise_init
-struct NumLock(KeyType, TrivialRegisterPassable):
-    """Represents the Num Lock key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since NumLock is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("NumLock")
-
-
-@fieldwise_init
-struct PrintScreen(KeyType, TrivialRegisterPassable):
-    """Represents the Print Screen key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since PrintScreen is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("PrintScreen")
-
-
-@fieldwise_init
-struct Pause(KeyType, TrivialRegisterPassable):
-    """Represents the Pause key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Pause is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Pause")
-
-
-@fieldwise_init
-struct Menu(KeyType, TrivialRegisterPassable):
-    """Represents the Menu key."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Menu is a unit key type with a single possible value.
-        """
-        return True
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("Menu")
-
-
-@fieldwise_init
-struct KeypadBegin(KeyType, TrivialRegisterPassable):
-    """Represents the beginning of the keypad keys.
-
-    This is used to indicate that subsequent keys are from the keypad, and is only sent if
-    `KeyboardEnhancementFlags.KEYPAD` is enabled.
-    """
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since KeypadBegin is a unit key type with a single possible value.
-        """
-        return True
-
-
-@fieldwise_init
-struct FunctionKey(KeyType, TrivialRegisterPassable):
-    """Represents a function key (F1-F12)."""
-
-    var number: UInt8
-    """Represents a function key (F1-F12). The number field indicates which function key it is (1 for F1, 2 for F2, etc.)."""
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the key code to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        writer.write("F", self.number)
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True if both function keys have the same number, False otherwise.
-        """
-        return self.number == other.number
-
-
-@fieldwise_init
-struct Char(Equatable, ImplicitlyCopyable, KeyType):
-    """Represents a character key."""
-
-    var char: Codepoint
-    """The character represented by this key code."""
-
-    def __init__(out self, char: UInt32) raises:
-        """Creates a new instance wrapping the given Unicode codepoint.
-
-        Args:
-            char: The Unicode codepoint value to wrap.
-
-        Raises:
-            If the value is not a valid Unicode codepoint.
-        """
-        var c = Codepoint.from_u32(char)
-        if not c:
-            raise Error("Invalid Unicode codepoint: ", char)
-        self.char = c.value()
-
-    def __init__(out self, char: UInt8):
-        """Creates a new instance wrapping the given byte as a codepoint.
-
-        Args:
-            char: The byte value to wrap as a Codepoint.
-        """
-        self.char = Codepoint(char)
-
-    def __init__(out self, char: StringSpan):
-        """Creates a new instance from the first codepoint of the given string.
-
-        Args:
-            char: The string whose first codepoint will be wrapped.
-        """
-        self.char = Codepoint.ord(char)
-
-    def write_to(self, mut writer: Some[Writer]):
-        """Writes the character to the given writer.
-
-        Args:
-            writer: The writer to write the character to.
-        """
-        writer.write(self.char)
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True if both instances represent the same character, False otherwise.
-        """
-        return self.char == other.char
-
-    def __eq__(self, other: StringSpan) -> Bool:
-        """Checks equality with the first codepoint of a string.
-
-        Args:
-            other: The string whose first codepoint will be compared.
-
-        Returns:
-            True if the character matches the first codepoint of other, False otherwise.
-        """
-        return self.char == Codepoint.ord(other)
-
-
-@fieldwise_init
-struct KeyCode(Equatable, ImplicitlyCopyable, Writable):
+__enum KeyCode(Equatable, ImplicitlyCopyable, Writable):
     """Represents a key.
 
-    This struct uses a type tag and a value field to represent different key types.
-    Use the static methods to create specific key codes.
+    On macOS, `backspace` renders as "Delete", `delete` as "Fwd Del", and
+    `enter` as "Return".
     """
 
-    comptime _type = Variant[
-        Backspace,
-        Enter,
-        Left,
-        Right,
-        Up,
-        Down,
-        Home,
-        End,
-        PageUp,
-        PageDown,
-        Tab,
-        BackTab,
-        Delete,
-        Insert,
-        Null,
-        Esc,
-        CapsLock,
-        ScrollLock,
-        NumLock,
-        PrintScreen,
-        Pause,
-        Menu,
-        KeypadBegin,
-        FunctionKey,
-        Char,
-        MediaKeyCode,
-        ModifierKeyCode,
-    ]
-    var value: Self._type
-    """Internal value of the key code, which can be one of several types representing different keys."""
+    case backspace
+    """The Backspace key. Called Delete on macOS."""
+    case enter
+    """The Enter key. Called Return on macOS."""
+    case left
+    """The Left arrow key."""
+    case right
+    """The Right arrow key."""
+    case up
+    """The Up arrow key."""
+    case down
+    """The Down arrow key."""
+    case home
+    """The Home key."""
+    case end
+    """The End key."""
+    case page_up
+    """The Page Up key."""
+    case page_down
+    """The Page Down key."""
+    case tab
+    """The Tab key."""
+    case back_tab
+    """The Back Tab key, Shift + Tab."""
+    case delete
+    """The Delete key. Called Fwd Del on macOS."""
+    case insert
+    """The Insert key."""
+    case null
+    """A null byte, which no key produces on its own."""
+    case esc
+    """The Escape key."""
+    case caps_lock
+    """The Caps Lock key.
 
-    @implicit
-    def __init__(out self, value: Backspace):
-        """Creates a new instance wrapping a Backspace key code.
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case scroll_lock
+    """The Scroll Lock key.
 
-        Args:
-            value: The Backspace value to wrap.
-        """
-        self.value = value
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case num_lock
+    """The Num Lock key.
 
-    @implicit
-    def __init__(out self, value: Enter):
-        """Creates a new instance wrapping a Enter key code.
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case print_screen
+    """The Print Screen key.
 
-        Args:
-            value: The Enter value to wrap.
-        """
-        self.value = value
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case pause
+    """The Pause key.
 
-    @implicit
-    def __init__(out self, value: Left):
-        """Creates a new instance wrapping a Left key code.
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case menu
+    """The Menu key.
 
-        Args:
-            value: The Left value to wrap.
-        """
-        self.value = value
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case keypad_begin
+    """The Begin key on the keypad, the 5 with Num Lock off.
 
-    @implicit
-    def __init__(out self, value: Right):
-        """Creates a new instance wrapping a Right key code.
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case function(UInt8)
+    """A function key, carrying its number: 1 for F1, 2 for F2, and so on."""
+    case char(Codepoint)
+    """A character key, carrying the character it produced."""
+    case media(MediaKeyCode)
+    """A media key.
 
-        Args:
-            value: The Right value to wrap.
-        """
-        self.value = value
+    Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
+    been enabled.
+    """
+    case modifier(ModifierKeyCode)
+    """A modifier key pressed on its own.
 
-    @implicit
-    def __init__(out self, value: Up):
-        """Creates a new instance wrapping a Up key code.
+    Only emitted if `KeyboardEnhancementFlags.REPORT_EVENT_TYPES` and
+    `KeyboardEnhancementFlags.REPORT_ALL_KEYS_AS_ESCAPE_CODES` have been
+    enabled.
+    """
 
-        Args:
-            value: The Up value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Down):
-        """Creates a new instance wrapping a Down key code.
-
-        Args:
-            value: The Down value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Home):
-        """Creates a new instance wrapping a Home key code.
-
-        Args:
-            value: The Home value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: End):
-        """Creates a new instance wrapping a End key code.
+    @staticmethod
+    def from_string(char: StringSpan) -> Self:
+        """Creates a character key from the first codepoint of a string.
 
         Args:
-            value: The End value to wrap.
-        """
-        self.value = value
+            char: The string whose first codepoint the key produced.
 
-    @implicit
-    def __init__(out self, value: PageUp):
-        """Creates a new instance wrapping a PageUp key code.
+        Returns:
+            The character key.
+        """
+        return Self.char(Codepoint.ord(char))
+
+    @staticmethod
+    def from_byte(char: UInt8) -> Self:
+        """Creates a character key from a byte.
 
         Args:
-            value: The PageUp value to wrap.
-        """
-        self.value = value
+            char: The byte the key produced, which must be ASCII.
 
-    @implicit
-    def __init__(out self, value: PageDown):
-        """Creates a new instance wrapping a PageDown key code.
+        Returns:
+            The character key.
+        """
+        return Self.char(Codepoint(char))
+
+    @staticmethod
+    def from_u32(char: UInt32) raises -> Self:
+        """Creates a character key from a Unicode codepoint value.
 
         Args:
-            value: The PageDown value to wrap.
+            char: The codepoint value the key produced.
+
+        Raises:
+            Error: If the value is not a valid Unicode codepoint.
+
+        Returns:
+            The character key.
         """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Tab):
-        """Creates a new instance wrapping a Tab key code.
-
-        Args:
-            value: The Tab value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: BackTab):
-        """Creates a new instance wrapping a BackTab key code.
-
-        Args:
-            value: The BackTab value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Delete):
-        """Creates a new instance wrapping a Delete key code.
-
-        Args:
-            value: The Delete value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Insert):
-        """Creates a new instance wrapping a Insert key code.
-
-        Args:
-            value: The Insert value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Null):
-        """Creates a new instance wrapping a Null key code.
-
-        Args:
-            value: The Null value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Esc):
-        """Creates a new instance wrapping a Esc key code.
-
-        Args:
-            value: The Esc value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: CapsLock):
-        """Creates a new instance wrapping a CapsLock key code.
-
-        Args:
-            value: The CapsLock value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: ScrollLock):
-        """Creates a new instance wrapping a ScrollLock key code.
-
-        Args:
-            value: The ScrollLock value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: NumLock):
-        """Creates a new instance wrapping a NumLock key code.
-
-        Args:
-            value: The NumLock value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: PrintScreen):
-        """Creates a new instance wrapping a PrintScreen key code.
-
-        Args:
-            value: The PrintScreen value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Pause):
-        """Creates a new instance wrapping a Pause key code.
-
-        Args:
-            value: The Pause value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Menu):
-        """Creates a new instance wrapping a Menu key code.
-
-        Args:
-            value: The Menu value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: KeypadBegin):
-        """Creates a new instance wrapping a KeypadBegin key code.
-
-        Args:
-            value: The KeypadBegin value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: FunctionKey):
-        """Creates a new instance wrapping a FunctionKey key code.
-
-        Args:
-            value: The FunctionKey value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: Char):
-        """Creates a new instance wrapping a Char key code.
-
-        Args:
-            value: The Char value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: MediaKeyCode):
-        """Creates a new instance wrapping a MediaKeyCode key code.
-
-        Args:
-            value: The MediaKeyCode value to wrap.
-        """
-        self.value = value
-
-    @implicit
-    def __init__(out self, value: ModifierKeyCode):
-        """Creates a new instance wrapping a ModifierKeyCode key code.
-
-        Args:
-            value: The ModifierKeyCode value to wrap.
-        """
-        self.value = value
+        var codepoint = Codepoint.from_u32(char)
+        if not codepoint:
+            raise Error("Invalid Unicode codepoint: ", char)
+        return Self.char(codepoint.value())
 
     def is_same_type(self, other: Self) -> Bool:
-        """Returns True if self and other have the same key type.
+        """Returns True if self and other are the same kind of key.
+
+        Two function keys are the same kind whatever their numbers, and two
+        character keys whatever their characters.
 
         Args:
-            other: The other KeyCode to compare with.
+            other: The other key code to compare with.
 
         Returns:
-            True if self and other have the same key type, False otherwise.
+            True if both are the same kind of key, False otherwise.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            if self.value.isa[type]() and other.value.isa[type]():
+        match (self, other):
+            case (.backspace, .backspace):
                 return True
-        return False
+            case (.enter, .enter):
+                return True
+            case (.left, .left):
+                return True
+            case (.right, .right):
+                return True
+            case (.up, .up):
+                return True
+            case (.down, .down):
+                return True
+            case (.home, .home):
+                return True
+            case (.end, .end):
+                return True
+            case (.page_up, .page_up):
+                return True
+            case (.page_down, .page_down):
+                return True
+            case (.tab, .tab):
+                return True
+            case (.back_tab, .back_tab):
+                return True
+            case (.delete, .delete):
+                return True
+            case (.insert, .insert):
+                return True
+            case (.null, .null):
+                return True
+            case (.esc, .esc):
+                return True
+            case (.caps_lock, .caps_lock):
+                return True
+            case (.scroll_lock, .scroll_lock):
+                return True
+            case (.num_lock, .num_lock):
+                return True
+            case (.print_screen, .print_screen):
+                return True
+            case (.pause, .pause):
+                return True
+            case (.menu, .menu):
+                return True
+            case (.keypad_begin, .keypad_begin):
+                return True
+            case (.function, .function):
+                return True
+            case (.char, .char):
+                return True
+            case (.media, .media):
+                return True
+            case (.modifier, .modifier):
+                return True
+            case _:
+                return False
 
     def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other are the same key code (same type and value).
+        """Returns True if self and other are the same key.
 
         Args:
-            other: The other KeyCode to compare with.
+            other: The other key code to compare with.
 
         Returns:
-            True if self and other are the same key code, False otherwise.
+            True if both are the same key, False otherwise.
         """
-        # Traverse Variant types via loop instead of checking each type manually.
-        # We make sure it implements equatable, then downcast for the comparison.
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            if not self.value.isa[type]() or not other.value.isa[type]():
-                continue
-
-            comptime assert conforms_to(type, Equatable), String(
-                t"KeyCode type at index, {i}, must implement Equatable for equality comparison"
-            )
-            ref left = self.value[type]
-            ref right = other.value[type]
-            if left == right:
-                return True
-
-        return False
-
-    def isa[T: KeyType](self) -> Bool:
-        """Returns True if the key code is of type T.
-
-        Parameters:
-            T: The key type to check against.
-
-        Returns:
-            True if the key code is of type T, False otherwise.
-        """
-        return self.value.isa[T]()
-
-    def __getitem_param__[T: KeyType](ref self) -> ref[origin_of(self.value)._get_owned_interior["value"]] T:
-        """Returns the key code as type T.
-
-        Parameters:
-            T: The key type to return the value as.
-
-        Returns:
-            A reference to the underlying value as type T.
-        """
-        return self.value[T]
+        match (self, other):
+            case (.function(left), .function(right)):
+                return left == right
+            case (.char(left), .char(right)):
+                return left == right
+            case (.media(left), .media(right)):
+                return left == right
+            case (.modifier(left), .modifier(right)):
+                return left == right
+            case _:
+                # Every remaining case carries no payload, so being the same
+                # kind of key is the whole of being the same key.
+                return self.is_same_type(other)
 
     def write_to(self, mut writer: Some[Writer]) -> None:
-        """Writes the KeyCode to the writer.
+        """Writes the key to the writer.
 
         On macOS, Backspace is "Delete", Delete is "Fwd Del", and Enter is "Return".
 
         Args:
             writer: The writer to write the key code to.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            if self.value.isa[type]():
-                comptime assert conforms_to(type, Writable), String(
-                    t"KeyCode type at index, {i}, must implement Writable for formatting"
-                )
-                return self.value[type].write_to(writer)
+        match self:
+            case .backspace:
+                writer.write("Backspace")
+            case .enter:
+                writer.write("Enter")
+            case .left:
+                writer.write("Left")
+            case .right:
+                writer.write("Right")
+            case .up:
+                writer.write("Up")
+            case .down:
+                writer.write("Down")
+            case .home:
+                writer.write("Home")
+            case .end:
+                writer.write("End")
+            case .page_up:
+                writer.write("PageUp")
+            case .page_down:
+                writer.write("PageDown")
+            case .tab:
+                writer.write("Tab")
+            case .back_tab:
+                writer.write("BackTab")
+            case .delete:
+                writer.write("Delete")
+            case .insert:
+                writer.write("Insert")
+            case .null:
+                writer.write("Null")
+            case .esc:
+                writer.write("Esc")
+            case .caps_lock:
+                writer.write("CapsLock")
+            case .scroll_lock:
+                writer.write("ScrollLock")
+            case .num_lock:
+                writer.write("NumLock")
+            case .print_screen:
+                writer.write("PrintScreen")
+            case .pause:
+                writer.write("Pause")
+            case .menu:
+                writer.write("Menu")
+            case .keypad_begin:
+                writer.write("KeypadBegin")
+            case .function(number):
+                writer.write("F", number)
+            case .char(character):
+                writer.write(character)
+            case .media(key):
+                writer.write(key)
+            case .modifier(key):
+                writer.write(key)
 
     def write_repr_to(self, mut writer: Some[Writer]) -> None:
-        """Writes the KeyCode to the writer.
-
-        On macOS, Backspace is "Delete", Delete is "Fwd Del", and Enter is "Return".
+        """Writes a representation of the key to the writer.
 
         Args:
             writer: The writer to write the KeyCode representation to.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            if self.value.isa[type]():
-                comptime assert conforms_to(type, Writable), String(
-                    t"KeyCode type at index, {i}, must implement Writable for formatting"
-                )
-                return self.value[type].write_repr_to(writer)
-
-
-# ============================================================================
-# Mouse Button
-# ============================================================================
+        match self:
+            case .function(number):
+                writer.write("FunctionKey(", number, ")")
+            case .char(character):
+                writer.write("Char(", character, ")")
+            case .media(key):
+                key.write_repr_to(writer)
+            case .modifier(key):
+                key.write_repr_to(writer)
+            case _:
+                self.write_to(writer)
 
 
 @fieldwise_init
@@ -1702,236 +984,59 @@ struct MouseButton(Equatable, TrivialRegisterPassable, Writable):
             writer.write("Middle")
 
 
-# ============================================================================
-# Mouse Event Kind (using Variant since it can carry data)
-# ============================================================================
+# ==========================================================================
+# Mouse Event Kind
+# ==========================================================================
 
 
-trait MouseEventType(Equatable, Writable):
-    """Marker trait for mouse event types."""
+__enum MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
+    """Represents the kind of mouse event that occurred (press, release, drag, move, or scroll)."""
 
-    ...
-
-
-@fieldwise_init
-struct MousePress(MouseEventType, TrivialRegisterPassable):
-    """Pressed mouse button."""
-
-    var button: MouseButton
-    """The mouse button that was pressed."""
-
-
-@fieldwise_init
-struct MouseRelease(MouseEventType, TrivialRegisterPassable):
-    """Released mouse button."""
-
-    var button: MouseButton
-    """The mouse button that was released."""
-
-
-@fieldwise_init
-struct MouseDrag(MouseEventType, TrivialRegisterPassable):
-    """Moved the mouse cursor while pressing a button."""
-
-    var button: MouseButton
-    """The mouse button that is being pressed while dragging."""
-
-
-@fieldwise_init
-struct MouseMoved(MouseEventType, TrivialRegisterPassable):
+    case press(MouseButton)
+    """Pressed mouse button, carrying the button that was pressed."""
+    case release(MouseButton)
+    """Released mouse button, carrying the button that was released."""
+    case drag(MouseButton)
+    """Moved the mouse cursor while pressing the carried button."""
+    case moved
     """Moved the mouse cursor while not pressing a mouse button."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other represent the same mouse button event.
-
-        Args:
-            other: The other MouseMoved event to compare with.
-
-        Returns:
-            True if self and other represent the same mouse button event, False otherwise.
-        """
-        return True
-
-
-@fieldwise_init
-struct MouseScrollDown(MouseEventType, TrivialRegisterPassable):
+    case scroll_down
     """Scrolled mouse wheel downwards (towards the user)."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other represent the same mouse button event.
-
-        Args:
-            other: The other MouseMoved event to compare with.
-
-        Returns:
-            True if self and other represent the same mouse button event, False otherwise.
-        """
-        return True
-
-
-@fieldwise_init
-struct MouseScrollUp(MouseEventType, TrivialRegisterPassable):
+    case scroll_up
     """Scrolled mouse wheel upwards (away from the user)."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other represent the same mouse button event.
-
-        Args:
-            other: The other MouseMoved event to compare with.
-
-        Returns:
-            True if self and other represent the same mouse button event, False otherwise.
-        """
-        return True
-
-
-@fieldwise_init
-struct MouseScrollLeft(MouseEventType, TrivialRegisterPassable):
+    case scroll_left
     """Scrolled mouse wheel left (mostly on a laptop touchpad)."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other represent the same mouse button event.
-
-        Args:
-            other: The other MouseMoved event to compare with.
-
-        Returns:
-            True if self and other represent the same mouse button event, False otherwise.
-        """
-        return True
-
-
-@fieldwise_init
-struct MouseScrollRight(MouseEventType, TrivialRegisterPassable):
+    case scroll_right
     """Scrolled mouse wheel right (mostly on a laptop touchpad)."""
 
     def __eq__(self, other: Self) -> Bool:
-        """Returns True if self and other represent the same mouse button event.
+        """Returns True if self and other are the same mouse event.
 
         Args:
-            other: The other MouseMoved event to compare with.
+            other: The other mouse event kind to compare with.
 
         Returns:
-            True if self and other represent the same mouse button event, False otherwise.
+            True if both are the same mouse event, False otherwise.
         """
-        return True
-
-
-# ============================================================================
-# Mouse Event
-# ============================================================================
-
-
-struct MouseEventKind(ImplicitlyCopyable, Writable):
-    """Represents the kind of mouse event that occurred (press, release, drag, move, or scroll)."""
-
-    comptime _type = Variant[
-        MousePress,
-        MouseRelease,
-        MouseDrag,
-        MouseMoved,
-        MouseScrollDown,
-        MouseScrollUp,
-        MouseScrollLeft,
-        MouseScrollRight,
-    ]
-    """Represents the kind of mouse event that occurred."""
-    var event: Self._type
-    """Internal value of the mouse event kind, which can be one of several types representing different mouse events."""
-
-    @implicit
-    def __init__(out self, value: MousePress):
-        """Creates a new instance wrapping a MousePress mouse event.
-
-        Args:
-            value: The MousePress value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseRelease):
-        """Creates a new instance wrapping a MouseRelease mouse event.
-
-        Args:
-            value: The MouseRelease value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseDrag):
-        """Creates a new instance wrapping a MouseDrag mouse event.
-
-        Args:
-            value: The MouseDrag value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseMoved):
-        """Creates a new instance wrapping a MouseMoved mouse event.
-
-        Args:
-            value: The MouseMoved value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseScrollDown):
-        """Creates a new instance wrapping a MouseScrollDown mouse event.
-
-        Args:
-            value: The MouseScrollDown value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseScrollUp):
-        """Creates a new instance wrapping a MouseScrollUp mouse event.
-
-        Args:
-            value: The MouseScrollUp value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseScrollLeft):
-        """Creates a new instance wrapping a MouseScrollLeft mouse event.
-
-        Args:
-            value: The MouseScrollLeft value to wrap.
-        """
-        self.event = value
-
-    @implicit
-    def __init__(out self, value: MouseScrollRight):
-        """Creates a new instance wrapping a MouseScrollRight mouse event.
-
-        Args:
-            value: The MouseScrollRight value to wrap.
-        """
-        self.event = value
-
-    def isa[T: MouseEventType](self) -> Bool:
-        """Returns True if the mouse event kind is of type T.
-
-        Parameters:
-            T: The mouse event type to check against.
-
-        Returns:
-            True if the mouse event kind is of type T, False otherwise.
-        """
-        return self.event.isa[T]()
-
-    def __getitem_param__[T: MouseEventType](ref self) -> ref[origin_of(self.event)._get_owned_interior["value"]] T:
-        """Returns the mouse event kind as type T.
-
-        Parameters:
-            T: The mouse event type to return the value as.
-
-        Returns:
-            A reference to the underlying value as type T.
-        """
-        return self.event[T]
+        match (self, other):
+            case (.press(left), .press(right)):
+                return left == right
+            case (.release(left), .release(right)):
+                return left == right
+            case (.drag(left), .drag(right)):
+                return left == right
+            case (.moved, .moved):
+                return True
+            case (.scroll_down, .scroll_down):
+                return True
+            case (.scroll_up, .scroll_up):
+                return True
+            case (.scroll_left, .scroll_left):
+                return True
+            case (.scroll_right, .scroll_right):
+                return True
+            case _:
+                return False
 
     def write_to(self, mut writer: Some[Writer]):
         """Writes a string representation of the event to the given writer.
@@ -1939,29 +1044,27 @@ struct MouseEventKind(ImplicitlyCopyable, Writable):
         Args:
             writer: The writer to write the string representation to.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            comptime assert conforms_to(type, Writable), String(t"Type at index, {i}, must implement Writable.")
-            if self.event.isa[type]():
-                writer.write(self.event[type])
-                return
-
-    def write_repr_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the event to the given writer.
-
-        Args:
-            writer: The writer to write the string representation to.
-        """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            comptime assert conforms_to(type, Writable), String(t"Type at index, {i}, must implement Writable.")
-            if self.event.isa[type]():
-                self.event[type].write_repr_to(writer)
-                return
+        match self:
+            case .press(button):
+                writer.write("Press(", button, ")")
+            case .release(button):
+                writer.write("Release(", button, ")")
+            case .drag(button):
+                writer.write("Drag(", button, ")")
+            case .moved:
+                writer.write("Moved")
+            case .scroll_down:
+                writer.write("ScrollDown")
+            case .scroll_up:
+                writer.write("ScrollUp")
+            case .scroll_left:
+                writer.write("ScrollLeft")
+            case .scroll_right:
+                writer.write("ScrollRight")
 
 
 @fieldwise_init
-struct MouseEvent(EventType, ImplicitlyCopyable, Writable):
+struct MouseEvent(Equatable, ImplicitlyCopyable, Writable):
     """Represents a mouse event.
 
     ## Platform-specific Notes
@@ -1992,20 +1095,8 @@ struct MouseEvent(EventType, ImplicitlyCopyable, Writable):
 # ============================================================================
 
 
-trait InternalEventType(Equatable, Writable):
-    """Marker trait for internal event types."""
-
-    pass
-
-
-trait EventType(Equatable, Writable):
-    """Event Type marker trait."""
-
-    pass
-
-
 @fieldwise_init
-struct KeyEvent(EventType, ImplicitlyCopyable):
+struct KeyEvent(Equatable, ImplicitlyCopyable, Writable):
     """Represents a key event."""
 
     var code: KeyCode
@@ -2039,249 +1130,6 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
         self.kind = kind
         self.state = KeyEventState.NONE
 
-    @implicit
-    def __init__(out self, value: Backspace):
-        """Creates a new instance wrapping a Backspace key code.
-
-        Args:
-            value: The Backspace value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Enter):
-        """Creates a new instance wrapping a Enter key code.
-
-        Args:
-            value: The Enter value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Left):
-        """Creates a new instance wrapping a Left key code.
-
-        Args:
-            value: The Left value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Right):
-        """Creates a new instance wrapping a Right key code.
-
-        Args:
-            value: The Right value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Up):
-        """Creates a new instance wrapping a Up key code.
-
-        Args:
-            value: The Up value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Down):
-        """Creates a new instance wrapping a Down key code.
-
-        Args:
-            value: The Down value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Home):
-        """Creates a new instance wrapping a Home key code.
-
-        Args:
-            value: The Home value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: End):
-        """Creates a new instance wrapping a End key code.
-
-        Args:
-            value: The End value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: PageUp):
-        """Creates a new instance wrapping a PageUp key code.
-
-        Args:
-            value: The PageUp value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: PageDown):
-        """Creates a new instance wrapping a PageDown key code.
-
-        Args:
-            value: The PageDown value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Tab):
-        """Creates a new instance wrapping a Tab key code.
-
-        Args:
-            value: The Tab value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: BackTab):
-        """Creates a new instance wrapping a BackTab key code.
-
-        Args:
-            value: The BackTab value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Delete):
-        """Creates a new instance wrapping a Delete key code.
-
-        Args:
-            value: The Delete value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Insert):
-        """Creates a new instance wrapping a Insert key code.
-
-        Args:
-            value: The Insert value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Null):
-        """Creates a new instance wrapping a Null key code.
-
-        Args:
-            value: The Null value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Esc):
-        """Creates a new instance wrapping a Esc key code.
-
-        Args:
-            value: The Esc value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: CapsLock):
-        """Creates a new instance wrapping a CapsLock key code.
-
-        Args:
-            value: The CapsLock value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: ScrollLock):
-        """Creates a new instance wrapping a ScrollLock key code.
-
-        Args:
-            value: The ScrollLock value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: NumLock):
-        """Creates a new instance wrapping a NumLock key code.
-
-        Args:
-            value: The NumLock value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: PrintScreen):
-        """Creates a new instance wrapping a PrintScreen key code.
-
-        Args:
-            value: The PrintScreen value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Pause):
-        """Creates a new instance wrapping a Pause key code.
-
-        Args:
-            value: The Pause value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Menu):
-        """Creates a new instance wrapping a Menu key code.
-
-        Args:
-            value: The Menu value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: KeypadBegin):
-        """Creates a new instance wrapping a KeypadBegin key code.
-
-        Args:
-            value: The KeypadBegin value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: FunctionKey):
-        """Creates a new instance wrapping a FunctionKey key code.
-
-        Args:
-            value: The FunctionKey value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: Char):
-        """Creates a new instance wrapping a Char key code.
-
-        Args:
-            value: The Char value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: MediaKeyCode):
-        """Creates a new instance wrapping a MediaKeyCode key code.
-
-        Args:
-            value: The MediaKeyCode value to wrap.
-        """
-        self = Self(code=value)
-
-    @implicit
-    def __init__(out self, value: ModifierKeyCode):
-        """Creates a new instance wrapping a ModifierKeyCode key code.
-
-        Args:
-            value: The ModifierKeyCode value to wrap.
-        """
-        self = Self(code=value)
-
     def is_press(self) -> Bool:
         """Returns whether the key event is a press event.
 
@@ -2309,32 +1157,31 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
     def _normalize_case(self) -> KeyEvent:
         """Normalize case so that SHIFT modifier is present if an uppercase char is present."""
         var result = KeyEvent(self.code, self.modifiers, self.kind, self.state)
-        if not self.code.isa[Char]():
-            return result^
+        var character: Codepoint
+        match self.code:
+            case .char(value):
+                character = value
+            case _:
+                return result^
 
-        var c = self.code[Char].char
-        # if len(c) == 0:
-        #     return result^
-
-        # Get the first codepoint
         # Check if uppercase ASCII letter (A-Z: 65-90)
-        if c.is_ascii_upper():
+        if character.is_ascii_upper():
             result.modifiers.insert(KeyModifiers.SHIFT)
         elif result.modifiers.contains(KeyModifiers.SHIFT):
             # Convert to uppercase if shift is pressed (a-z: 97-122)
-            var char_ord = c.to_u32()
+            var char_ord = character.to_u32()
             if char_ord >= 97 and char_ord <= 122:
                 # Already known to be ASCII, so the byte constructor applies
                 # and no codepoint validation -- which would raise -- is needed.
-                result.code = KeyCode(Char(UInt8(char_ord - 32)))  # a->A is -32
+                result.code = KeyCode.from_byte(UInt8(char_ord - 32))  # a->A is -32
         return result^
 
     def __eq__(self, other: Self) -> Bool:
         """Checks equality with another instance, normalizing case-related modifiers first.
 
-        Must not raise: `EventType` requires `Equatable`, and a raising
-        `__eq__` does not satisfy it, which leaves `==` silently resolving to
-        structural equality and this normalisation unreachable.
+        Must not raise: `Equatable` is not satisfied by a raising `__eq__`,
+        which would leave `==` silently resolving to structural equality and
+        this normalisation unreachable.
 
         Args:
             other: The other key event to compare with.
@@ -2355,10 +1202,14 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
             writer: The writer to write the string representation to.
         """
         # TODO: Find a better way than allocating another string.
-        if self.code.isa[Char]() and self.modifiers.contains(KeyModifiers.SHIFT):
-            var temp = String(self.code)
-            writer.write(temp.upper())
-            return
+        match self.code:
+            case .char:
+                if self.modifiers.contains(KeyModifiers.SHIFT):
+                    var temp = String(self.code)
+                    writer.write(temp.upper())
+                    return
+            case _:
+                pass
 
         self.code.write_to(writer)
         if self.modifiers != KeyModifiers.NONE:
@@ -2370,97 +1221,12 @@ struct KeyEvent(EventType, ImplicitlyCopyable):
 
 
 # ============================================================================
-# Event Types (Focus, Paste, Resize)
+# Resize
 # ============================================================================
 
 
 @fieldwise_init
-struct FocusGained(EventType, TrivialRegisterPassable):
-    """The terminal gained focus."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since FocusGained is a unit event type with a single possible value.
-        """
-        return True
-
-
-@fieldwise_init
-struct Suspend(EventType, TrivialRegisterPassable):
-    """The application is about to be suspended, by Ctrl+Z or `SIGTSTP`.
-
-    The terminal has already been restored by the time this arrives, so the
-    shell the user is dropped back into behaves normally. An application that
-    enabled features beyond raw mode should note that they are now off.
-    """
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Suspend is a unit event type with a single possible value.
-        """
-        return True
-
-
-@fieldwise_init
-struct Resume(EventType, TrivialRegisterPassable):
-    """The application has been resumed after a suspend.
-
-    Raw mode has been restored, but nothing else has: an application should
-    re-enable whatever it had turned on and repaint, since the screen belongs
-    to whatever ran in the meantime.
-    """
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since Resume is a unit event type with a single possible value.
-        """
-        return True
-
-
-@fieldwise_init
-struct FocusLost(EventType, TrivialRegisterPassable):
-    """The terminal lost focus."""
-
-    def __eq__(self, other: Self) -> Bool:
-        """Checks equality with another instance.
-
-        Args:
-            other: The other instance to compare with.
-
-        Returns:
-            True, since FocusLost is a unit event type with a single possible value.
-        """
-        return True
-
-
-@fieldwise_init
-struct Paste(Copyable, EventType):
-    """A string that was pasted into the terminal.
-
-    Only emitted if bracketed paste has been enabled.
-    """
-
-    var content: String
-    """The string that was pasted."""
-
-
-@fieldwise_init
-struct Resize(EventType, TrivialRegisterPassable):
+struct Resize(Equatable, TrivialRegisterPassable, Writable):
     """A resize event with new dimensions after resize (columns, rows).
 
     Note that resize events can occur in batches.
@@ -2472,100 +1238,69 @@ struct Resize(EventType, TrivialRegisterPassable):
     """Number of rows after the resize event."""
 
 
-# ============================================================================
-# Event (main event type using Variant)
-# ============================================================================
+# ==========================================================================
+# Event
+# ==========================================================================
 
 
-@fieldwise_init
-struct Event(Copyable, InternalEventType, Writable):
-    """Represents an event.
+__enum Event(Equatable, ImplicitlyCopyable, Writable):
+    """Represents an event."""
 
-    Events can be:
-    - FocusGained: The terminal gained focus
-    - FocusLost: The terminal lost focus
-    - KeyEvent: A single key event with additional pressed modifiers
-    - MouseEvent: A single mouse event with additional pressed modifiers
-    - Paste: A string that was pasted (only if bracketed paste is enabled)
-    - Resize: A resize event with new dimensions (columns, rows)
+    case focus_gained
+    """The terminal gained focus."""
+    case focus_lost
+    """The terminal lost focus."""
+    case key(KeyEvent)
+    """A single key event with additional pressed modifiers."""
+    case mouse(MouseEvent)
+    """A single mouse event with additional pressed modifiers."""
+    case paste(String)
+    """A string that was pasted, only emitted if bracketed paste is enabled."""
+    case resize(Resize)
+    """A resize event with the new dimensions. These can occur in batches."""
+    case suspend
+    """The application is about to be suspended, by Ctrl+Z or `SIGTSTP`.
+
+    The terminal has already been restored by the time this arrives, so the
+    shell the user is dropped back into behaves normally. An application that
+    enabled features beyond raw mode should note that they are now off.
+    """
+    case resume
+    """The application has been resumed after a suspend.
+
+    Raw mode has been restored, but nothing else has: an application should
+    re-enable whatever it had turned on and repaint, since the screen belongs
+    to whatever ran in the meantime.
     """
 
-    comptime _type = Variant[FocusGained, FocusLost, KeyEvent, MouseEvent, Paste, Resize, Suspend, Resume]
-    """Internal type variant."""
-    var value: Self._type
-    """Internal value of the event, which can be one of several types representing different events."""
-
-    @implicit
-    def __init__(out self, event: FocusGained):
-        """Creates a new instance wrapping a FocusGained event.
+    def __eq__(self, other: Self) -> Bool:
+        """Returns True if self and other are the same event.
 
         Args:
-            event: The FocusGained value to wrap.
+            other: The other event to compare with.
+
+        Returns:
+            True if both are the same event, False otherwise.
         """
-        self.value = event
-
-    @implicit
-    def __init__(out self, event: Suspend):
-        """Creates a new instance wrapping a Suspend event.
-
-        Args:
-            event: The Suspend value to wrap.
-        """
-        self.value = event
-
-    @implicit
-    def __init__(out self, event: Resume):
-        """Creates a new instance wrapping a Resume event.
-
-        Args:
-            event: The Resume value to wrap.
-        """
-        self.value = event
-
-    @implicit
-    def __init__(out self, event: FocusLost):
-        """Creates a new instance wrapping a FocusLost event.
-
-        Args:
-            event: The FocusLost value to wrap.
-        """
-        self.value = event
-
-    @implicit
-    def __init__(out self, event: KeyEvent):
-        """Creates a new instance wrapping a KeyEvent.
-
-        Args:
-            event: The KeyEvent value to wrap.
-        """
-        self.value = event
-
-    @implicit
-    def __init__(out self, event: MouseEvent):
-        """Creates a new instance wrapping a MouseEvent.
-
-        Args:
-            event: The MouseEvent value to wrap.
-        """
-        self.value = event
-
-    @implicit
-    def __init__(out self, var event: Paste):
-        """Creates a new instance wrapping a Paste event.
-
-        Args:
-            event: The Paste value to wrap.
-        """
-        self.value = event^
-
-    @implicit
-    def __init__(out self, event: Resize):
-        """Creates a new instance wrapping a Resize event.
-
-        Args:
-            event: The Resize value to wrap.
-        """
-        self.value = event
+        match (self, other):
+            case (.focus_gained, .focus_gained):
+                return True
+            case (.focus_lost, .focus_lost):
+                return True
+            case (.key(left), .key(right)):
+                return left == right
+            case (.mouse(left), .mouse(right)):
+                return left == right
+            case (.paste(left), .paste(right)):
+                return left == right
+            case (.resize(left), .resize(right)):
+                return left == right
+            case (.suspend, .suspend):
+                return True
+            case (.resume, .resume):
+                return True
+            case _:
+                return False
 
     def write_to(self, mut writer: Some[Writer]):
         """Writes a string representation of the event to the given writer.
@@ -2573,47 +1308,41 @@ struct Event(Copyable, InternalEventType, Writable):
         Args:
             writer: The writer to write the string representation to.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            comptime assert conforms_to(type, Writable), String(t"Type at index, {i}, must implement Writable.")
-            if self.value.isa[type]():
-                self.value[type].write_to(writer)
-                return
+        match self:
+            case .focus_gained:
+                writer.write("FocusGained")
+            case .focus_lost:
+                writer.write("FocusLost")
+            case .key(event):
+                writer.write(event)
+            case .mouse(event):
+                writer.write(event)
+            case .paste(content):
+                writer.write(content)
+            case .resize(size):
+                writer.write(size)
+            case .suspend:
+                writer.write("Suspend")
+            case .resume:
+                writer.write("Resume")
 
     def write_repr_to(self, mut writer: Some[Writer]):
-        """Writes a string representation of the event to the given writer.
+        """Writes a representation of the event to the given writer.
 
         Args:
             writer: The writer to write the string representation to.
         """
-        comptime for i in range(len(Self._type.Ts)):
-            comptime type = Self._type.Ts[i]
-            comptime assert conforms_to(type, Writable), String(t"Type at index, {i}, must implement Writable.")
-            if self.value.isa[type]():
-                self.value[type].write_repr_to(writer)
-                return
-
-    def isa[T: EventType](self) -> Bool:
-        """Checks if the value is of the given type.
-
-        Parameters:
-            T: The type to check against.
-
-        Returns:
-            True if the value is of the given type, False otherwise.
-        """
-        return self.value.isa[T]()
-
-    def __getitem_param__[T: EventType](ref self) -> ref[origin_of(self.value)._get_owned_interior["value"]] T:
-        """Gets the value as the given type.
-
-        Parameters:
-            T: The type to get the value as.
-
-        Returns:
-            The value as the given type.
-        """
-        return self.value[T]
+        match self:
+            case .key(event):
+                writer.write("KeyEvent(", event, ")")
+            case .mouse(event):
+                event.write_repr_to(writer)
+            case .paste(content):
+                writer.write("Paste(", repr(content), ")")
+            case .resize(size):
+                size.write_repr_to(writer)
+            case _:
+                self.write_to(writer)
 
     def is_key_press(self) -> Bool:
         """Returns True if this is a key press event.
@@ -2623,9 +1352,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             True if this is a key press event, False otherwise.
         """
-        if not self.value.isa[KeyEvent]():
-            return False
-        return self.value[KeyEvent].kind == KeyEventKind.Press
+        match self:
+            case .key(event):
+                return event.kind == KeyEventKind.Press
+            case _:
+                return False
 
     def is_key_release(self) -> Bool:
         """Returns True if this is a key release event.
@@ -2633,9 +1364,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             True if this is a key release event, False otherwise.
         """
-        if not self.value.isa[KeyEvent]():
-            return False
-        return self.value[KeyEvent].kind == KeyEventKind.Release
+        match self:
+            case .key(event):
+                return event.kind == KeyEventKind.Release
+            case _:
+                return False
 
     def is_key_repeat(self) -> Bool:
         """Returns True if this is a key repeat event.
@@ -2643,9 +1376,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             True if this is a key repeat event, False otherwise.
         """
-        if not self.value.isa[KeyEvent]():
-            return False
-        return self.value[KeyEvent].kind == KeyEventKind.Repeat
+        match self:
+            case .key(event):
+                return event.kind == KeyEventKind.Repeat
+            case _:
+                return False
 
     def as_key_event(self) -> Optional[KeyEvent]:
         """Returns the key event if this is a key event, otherwise None.
@@ -2653,9 +1388,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             The KeyEvent if this is a key event, otherwise None.
         """
-        if self.value.isa[KeyEvent]():
-            return self.value[KeyEvent]
-        return None
+        match self:
+            case .key(event):
+                return event
+            case _:
+                return None
 
     def as_key_press_event(self) -> Optional[KeyEvent]:
         """Returns the KeyEvent if this is a key press event, otherwise None.
@@ -2664,7 +1401,7 @@ struct Event(Copyable, InternalEventType, Writable):
             The KeyEvent if this is a key press event, otherwise None.
         """
         if self.is_key_press():
-            return self.value[KeyEvent]
+            return self.as_key_event()
         return None
 
     def as_key_release_event(self) -> Optional[KeyEvent]:
@@ -2674,7 +1411,7 @@ struct Event(Copyable, InternalEventType, Writable):
             The KeyEvent if this is a key release event, otherwise None.
         """
         if self.is_key_release():
-            return self.value[KeyEvent]
+            return self.as_key_event()
         return None
 
     def as_key_repeat_event(self) -> Optional[KeyEvent]:
@@ -2684,7 +1421,7 @@ struct Event(Copyable, InternalEventType, Writable):
             The KeyEvent if this is a key repeat event, otherwise None.
         """
         if self.is_key_repeat():
-            return self.value[KeyEvent]
+            return self.as_key_event()
         return None
 
     def as_mouse_event(self) -> Optional[MouseEvent]:
@@ -2693,9 +1430,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             The MouseEvent if this is a mouse event, otherwise None.
         """
-        if self.value.isa[MouseEvent]():
-            return self.value[MouseEvent]
-        return None
+        match self:
+            case .mouse(event):
+                return event
+            case _:
+                return None
 
     def as_paste_event(self) -> Optional[String]:
         """Returns the pasted string if this is a paste event, otherwise None.
@@ -2703,9 +1442,11 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             The pasted string if this is a paste event, otherwise None.
         """
-        if self.value.isa[Paste]():
-            return self.value[Paste].content
-        return None
+        match self:
+            case .paste(content):
+                return content.copy()
+            case _:
+                return None
 
     def as_resize_event(self) -> Optional[Tuple[UInt16, UInt16]]:
         """Returns the size as a tuple (columns, rows) if this is a resize event.
@@ -2713,7 +1454,8 @@ struct Event(Copyable, InternalEventType, Writable):
         Returns:
             A tuple of (columns, rows) if this is a resize event, otherwise None.
         """
-        if self.value.isa[Resize]():
-            ref r = self.value[Resize]
-            return (r.columns, r.rows)
-        return None
+        match self:
+            case .resize(size):
+                return (size.columns, size.rows)
+            case _:
+                return None

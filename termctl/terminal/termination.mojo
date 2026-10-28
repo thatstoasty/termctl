@@ -22,7 +22,8 @@ a function pointer, which declares `signal` a second way and does not lower. A
 shell reports the difference only in wording.
 """
 
-from std.ffi import _get_global, c_int, external_call
+from std.io import RawFileDescriptor
+from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import ImmPointer, MutPointer
 from std.memory.alloc import unsafe_alloc
 
@@ -85,7 +86,7 @@ struct _Restoration(Copyable):
         """
         self.descriptor = -1
         self.armed = False
-        self.original = tcgetattr(FileDescriptor(0))
+        self.original = tcgetattr(RawFileDescriptor(0))
         self.cleanup = Array[UInt8, _MAX_CLEANUP](fill=0)
         self.cleanup_length = 0
 
@@ -145,10 +146,10 @@ def _on_termination(signum: c_int) abi("C"):
     state[].armed = False
 
     if state[].cleanup_length > 0:
-        _ = external_call["write", Int](
-            Int(state[].descriptor),
+        _ = external_call["write", c_ssize_t](
+            c_int(state[].descriptor),
             state[].cleanup.unsafe_ptr().unsafe_bitcast[NoneType](),
-            Int(state[].cleanup_length),
+            c_size_t(state[].cleanup_length),
         )
 
     # Sequences first, attributes second, matching `TTY.restore`: the escape
@@ -158,7 +159,7 @@ def _on_termination(signum: c_int) abi("C"):
     _ = external_call["_exit", NoneType](c_int(128 + signum))
 
 
-def guard_against_termination(descriptor: FileDescriptor, original: Termios) raises:
+def guard_against_termination(descriptor: RawFileDescriptor, original: Termios) raises:
     """Arms terminal restoration for the rest of the process.
 
     Deliberately a function rather than a guard object. The state it arms is

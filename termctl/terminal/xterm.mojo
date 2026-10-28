@@ -1,6 +1,5 @@
 """Parsing and representing xterm `rgb:rr/gg/bb` color sequences."""
-import mist._hue as hue
-from mist.color import RGBColor, hex_to_string
+from mist.color import Color, hex_to_string
 
 
 def parse_xterm_color(sequence: StringSlice) raises -> Tuple[UInt8, UInt8, UInt8]:
@@ -105,10 +104,10 @@ struct XTermColor(Writable):
         """
         writer.write(t"XTermColor(r={Int(self.r)}, g={Int(self.g)}, b={Int(self.b)})")
 
-    def to_rgb_color(self) -> RGBColor:
-        """Converts the XTermColor to an RGBColor.
+    def to_rgb_color(self) -> Color:
+        """Converts the XTermColor to a `Color`.
 
         Returns:
-            An RGBColor representing the same color as the XTermColor.
+            A `Color` representing the same color as the XTermColor.
         """
-        return RGBColor(self.r, self.g, self.b)
+        return Color.from_rgb(self.r, self.g, self.b)

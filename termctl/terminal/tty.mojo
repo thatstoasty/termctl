@@ -1,7 +1,8 @@
 """TTY mode management combining cursor, mouse, paste, and screen control."""
+from std.io import RawFileDescriptor
 from std import sys
 
-from mist.color import AnyColor, RGBColor
+from mist.color import Color
 from termctl.terminal.paste import disable_bracketed_paste, enable_bracketed_paste
 from termctl.terminal.cursor import (
     clear_screen,
@@ -174,7 +175,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         mode: The mode to set for the terminal, e.g., RAW or CBREAK.
     """
 
-    var fd: FileDescriptor
+    var fd: RawFileDescriptor
     """File descriptor for the terminal."""
     var original_state: Termios
     """Original state of the terminal."""
@@ -406,7 +407,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
             cursor_down(n)
             cursor_forward(n)
 
-    def set_cursor_color(self, color: AnyColor) -> None:
+    def set_cursor_color(self, color: Color) -> None:
         """Set the cursor color.
 
         Args:
@@ -430,7 +431,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         """
         clear_lines(n)
 
-    def set_foreground_color(self, color: AnyColor) -> None:
+    def set_foreground_color(self, color: Color) -> None:
         """Set the foreground color.
 
         Args:
@@ -438,7 +439,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         """
         set_foreground_color(color)
 
-    def set_background_color(self, color: AnyColor) -> None:
+    def set_background_color(self, color: Color) -> None:
         """Set the background color.
 
         Args:
@@ -446,14 +447,14 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         """
         set_background_color(color)
 
-    def background_color(self) raises -> RGBColor:
+    def background_color(self) raises -> Color:
         """Query the terminal for the current background color of the terminal.
 
         Raises:
             Error: If querying the terminal for the background color fails.
 
         Returns:
-            The RGBColor representing the current background color.
+            The Color representing the current background color.
         """
         return get_background_color()
 

@@ -22,7 +22,8 @@ which is the only thing that knows what it had turned on. That is what the
 `Resume` event is for.
 """
 
-from std.ffi import _get_global, c_int, external_call
+from std.io import RawFileDescriptor
+from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import ImmPointer, MutPointer
 from std.memory.alloc import unsafe_alloc
 from std.sys import CompilationTarget
@@ -223,7 +224,7 @@ struct _State(Copyable):
         self.descriptor = -1
         self.pipe = -1
         self.armed = False
-        self.original = tcgetattr(FileDescriptor(0))
+        self.original = tcgetattr(RawFileDescriptor(0))
         self.raw = self.original
         self.cleanup = Array[UInt8, _MAX_CLEANUP](fill=0)
         self.cleanup_length = 0
@@ -275,10 +276,10 @@ def _notify(pipe: Int32, byte: UInt8):
         byte: What to write.
     """
     var value = byte
-    _ = external_call["write", Int](Int(pipe), MutPointer(to=value).unsafe_bitcast[NoneType](), Int(1))
+    _ = external_call["write", c_ssize_t](c_int(pipe), MutPointer(to=value).unsafe_bitcast[NoneType](), c_size_t(1))
 
 
-def remember_original_attributes(terminal: FileDescriptor, attributes: Termios):
+def remember_original_attributes(terminal: RawFileDescriptor, attributes: Termios):
     """Records what the terminal looked like before an application changed it.
 
     Called by `TTY` as it captures them, because that is the only moment they
@@ -305,10 +306,10 @@ def _on_suspend(signum: c_int) abi("C"):
         return
 
     if state[].cleanup_length > 0:
-        _ = external_call["write", Int](
-            Int(state[].descriptor),
+        _ = external_call["write", c_ssize_t](
+            c_int(state[].descriptor),
             state[].cleanup.unsafe_ptr().unsafe_bitcast[NoneType](),
-            Int(state[].cleanup_length),
+            c_size_t(state[].cleanup_length),
         )
     _ = termios_c.tcsetattr(state[].descriptor, WhenOption.TCSADRAIN.value, ImmPointer(to=state[].original))
 
@@ -345,12 +346,12 @@ struct SuspendWatcher(Movable):
     first.
     """
 
-    var read_descriptor: FileDescriptor
+    var read_descriptor: RawFileDescriptor
     """Becomes readable when the application has suspended or resumed."""
-    var write_descriptor: FileDescriptor
+    var write_descriptor: RawFileDescriptor
     """Written to by the handlers. Not for callers."""
 
-    def __init__(out self, terminal: FileDescriptor) raises:
+    def __init__(out self, terminal: RawFileDescriptor) raises:
         """Creates the pipe and installs the handlers.
 
         Args:
@@ -363,8 +364,8 @@ struct SuspendWatcher(Movable):
         if external_call["pipe", c_int](descriptors.unsafe_ptr()) != 0:
             raise Error("Failed to create a pipe for suspend notifications")
 
-        self.read_descriptor = FileDescriptor(Int(descriptors[0]))
-        self.write_descriptor = FileDescriptor(Int(descriptors[1]))
+        self.read_descriptor = RawFileDescriptor(descriptors[0])
+        self.write_descriptor = RawFileDescriptor(descriptors[1])
         _ = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptors[0]), c_int(_F_SETFL), c_int(_O_NONBLOCK))
 
         var sequence = CLEANUP_SEQUENCE.as_bytes()
@@ -415,8 +416,8 @@ struct SuspendWatcher(Movable):
             once, since the process is stopped in between.
         """
         var sink = Array[UInt8, 16](uninitialized=True)
-        var count = external_call["read", Int](
-            Int(self.read_descriptor.value), sink.unsafe_ptr().unsafe_bitcast[NoneType](), Int(16)
+        var count = external_call["read", c_ssize_t](
+            self.read_descriptor.value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(16)
         )
         if count <= 0:
             return None
