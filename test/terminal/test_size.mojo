@@ -8,7 +8,7 @@ def test_a_file_is_not_a_terminal() raises:
     var path = String("/tmp/termctl_test_size.txt")
     var handle = open(path, "w")
     assert_false(terminal_size(RawFileDescriptor(handle)).__bool__())
-    handle.close()
+    handle^.close()
 
 
 def test_size_equality_and_rendering() raises:

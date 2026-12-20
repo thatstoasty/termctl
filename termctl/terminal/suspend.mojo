@@ -291,7 +291,7 @@ def remember_original_attributes(terminal: RawFileDescriptor, attributes: Termio
         attributes: The attributes to restore before stopping.
     """
     var state = _state()
-    state[].descriptor = Int32(terminal.value)
+    state[].descriptor = Int32(terminal._value)
     state[].original = attributes
 
 
@@ -377,7 +377,7 @@ struct SuspendWatcher(Movable):
         # recorded them before it changed anything. Only fall back to this
         # terminal if nothing did.
         if state[].descriptor < 0:
-            state[].descriptor = Int32(terminal.value)
+            state[].descriptor = Int32(terminal._value)
         state[].pipe = descriptors[1]
         state[].cleanup_length = Int32(len(sequence))
         for i in range(len(sequence)):
@@ -404,8 +404,8 @@ struct SuspendWatcher(Movable):
         immediately.
         """
         _state()[].armed = False
-        _ = external_call["close", c_int](c_int(self.read_descriptor.value))
-        _ = external_call["close", c_int](c_int(self.write_descriptor.value))
+        _ = external_call["close", c_int](c_int(self.read_descriptor._value))
+        _ = external_call["close", c_int](c_int(self.write_descriptor._value))
 
     def drain(mut self) -> Optional[Bool]:
         """Reports what happened, if anything.
@@ -417,7 +417,7 @@ struct SuspendWatcher(Movable):
         """
         var sink = Array[UInt8, 16](uninitialized=True)
         var count = external_call["read", c_ssize_t](
-            self.read_descriptor.value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(16)
+            self.read_descriptor._value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(16)
         )
         if count <= 0:
             return None

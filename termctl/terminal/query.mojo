@@ -61,7 +61,7 @@ def _select(
         List of (key, events) for ready file objects
         `events` is a bitwise mask of `EVENT_READ`|`EVENT_WRITE`.
     """
-    readers.set(Int(file_descriptor.value))
+    readers.set(Int(file_descriptor._value))
 
     # `None` becomes a null `struct timeval *`, which blocks in the kernel until
     # the descriptor is ready. Previously it became a zero timeout, which polls.
@@ -73,18 +73,18 @@ def _select(
         tv = TimeValue(Int64(micros // 1_000_000), Int64(micros % 1_000_000))
 
     _ = select(
-        Int32(file_descriptor.value + 1),
+        Int32(file_descriptor._value + 1),
         readers,
         writers,
         exceptions,
         tv^,
     )
 
-    if readers.test(Int(file_descriptor.value)):
-        readers.clear(Int(file_descriptor.value))
+    if readers.test(Int(file_descriptor._value)):
+        readers.clear(Int(file_descriptor._value))
         return 0 | EVENT_READ
 
-    readers.clear(Int(file_descriptor.value))
+    readers.clear(Int(file_descriptor._value))
     return 0
 
 
@@ -158,7 +158,7 @@ struct OSCParseState(Copyable, Equatable, TrivialRegisterPassable):
         return self.value == other.value
 
 
-def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
+def query_osc_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
     This function will wrap `sequence` with OSC and BEL, so it should they should not be included in `sequence`.
 
@@ -184,7 +184,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
         # TODO (Mikhail): Reassess this later once I learn more about /dev/tty.
         # I figure we'd want to check the controlling tty, but that throws an error
         # indicating its an invalid file descriptor.
-        if not is_terminal_raw(sys.stdin):
+        if not is_terminal_raw(sys.stdin._value):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     var term = os.getenv("TERM")
@@ -234,10 +234,10 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
     var state = OSCParseState.RESPONSE_START_SEARCH
     while total_bytes_read < buffer.length:
         # Wait for input from the tty.
-        wait_for_input(stdin)
+        wait_for_input(stdin._value)
 
         var buf = Span(buffer)[total_bytes_read:]  # Unused slice of buffer.
-        var bytes_read = stdin.read_bytes(buf)
+        var bytes_read = stdin._value.read_bytes(buf)
 
         if bytes_read == 0:
             raise Error("EOF")
@@ -267,7 +267,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
     raise Error("Failed to read the complete response from stdin. Expected 'R' at the end.")
 
 
-def query_osc[verify: Bool = True](sequence: StringSlice) raises -> String:
+def query_osc[verify: Bool = True](sequence: StringSpan) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -289,7 +289,7 @@ def query_osc[verify: Bool = True](sequence: StringSlice) raises -> String:
     return query_osc_buffer[verify](sequence, buffer)
 
 
-def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
+def query_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -313,7 +313,7 @@ def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[B
 
     comptime if verify:
         # TODO (Mikhail): Same as above, reassess later.
-        if not is_terminal_raw(sys.stdin):
+        if not is_terminal_raw(sys.stdin._value):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     # Query the terminal by writing the sequence to stdout.
@@ -324,15 +324,15 @@ def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[B
     if not stdin.isatty():
         raise Error("Failed to query terminal: `stdin` is not a tty.")
 
-    wait_for_input(stdin)
-    var bytes_read = stdin.read_bytes(buffer)
+    wait_for_input(stdin._value)
+    var bytes_read = stdin._value.read_bytes(buffer)
     if bytes_read == 0:
         raise Error("EOF")
 
     return String(from_utf8=Span(buffer)[0 : Int(bytes_read)])
 
 
-def query[verify: Bool = True](sequence: StringSlice) raises -> String:
+def query[verify: Bool = True](sequence: StringSpan) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -381,7 +381,7 @@ def get_terminal_size() raises -> Tuple[UInt16, UInt16]:
     Returns:
         A tuple containing the number of columns and rows of the terminal.
     """
-    for descriptor in [sys.stdout, sys.stdin, sys.stderr]:
+    for descriptor in [sys.stdout._value, sys.stdin._value, sys.stderr._value]:
         var measured = terminal_size(descriptor)
         if measured:
             return (measured.value().columns, measured.value().rows)

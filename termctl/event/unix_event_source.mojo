@@ -154,7 +154,7 @@ def _read_from_tty(
         var bytes_read: c_ssize_t
         try:
             bytes_read = read(
-                Int32(tty.value),
+                Int32(tty._value),
                 tty_buffer.unsafe_ptr().unsafe_bitcast[NoneType](),
                 c_size_t(TTY_BUFFER_SIZE),
             )
@@ -245,7 +245,7 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
         """
         if not stdin.isatty():
             raise Error("Failed to initialize UnixInternalEventSource: `stdin` is not a terminal")
-        self = Self(stdin, selector^)
+        self = Self(stdin._value, selector^)
 
     def try_read(mut self, timeout: Optional[Int]) raises -> Optional[InternalEvent]:
         """Try to read an event with an optional timeout.
@@ -277,22 +277,22 @@ struct UnixInternalEventSource[T: Selector](EventSource, Movable):
 
             # A resize is reported before pending input, so an application
             # relayouts before it interprets the keystroke that follows.
-            var resized = ready.get(Int(self.resize.read_descriptor.value))
+            var resized = ready.get(Int(self.resize.read_descriptor._value))
             if resized and resized.unsafe_value() & SelectEvent.READ:
                 _ = self.resize.drain()
                 var size = terminal_size(self.tty)
                 if size:
                     return InternalEvent.event(Event.resize(Resize(size.value().columns, size.value().rows)))
 
-            var stopped = ready.get(Int(self.suspend.read_descriptor.value))
+            var stopped = ready.get(Int(self.suspend.read_descriptor._value))
             if stopped and stopped.unsafe_value() & SelectEvent.READ:
                 var resumed = self.suspend.drain()
                 if resumed:
                     if resumed.value():
-                        return InternalEvent.event(Event.resume)
-                    return InternalEvent.event(Event.suspend)
+                        return InternalEvent.event(Event.resume())
+                    return InternalEvent.event(Event.suspend())
 
-            var status = ready.get(Int(self.tty.value))
+            var status = ready.get(Int(self.tty._value))
             if not status:
                 continue
 

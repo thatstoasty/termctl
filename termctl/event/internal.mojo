@@ -22,7 +22,7 @@ struct CursorPosition(Equatable, ImplicitlyCopyable, TrivialRegisterPassable, Wr
 # ============================================================================
 
 
-__enum InternalEvent(ImplicitlyCopyable, Writable):
+union InternalEvent(ImplicitlyCopyable, Writable):
     """An internal event.
 
     Encapsulates publicly available Event with additional internal
@@ -35,7 +35,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
     """A response to a cursor position query."""
     case keyboard_enhancement_flags(KeyboardEnhancementFlags)
     """A response to a keyboard enhancement flags query."""
-    case primary_device_attributes
+    case primary_device_attributes()
     """A response to a primary device attributes query.
 
     The attributes and architectural class of the terminal are not exposed in
@@ -49,7 +49,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
             True if the wrapped value is an `Event`, False otherwise.
         """
         match self:
-            case .event:
+            case .event(_):
                 return True
             case _:
                 return False
@@ -61,7 +61,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
             True if the wrapped value is a `CursorPosition`, False otherwise.
         """
         match self:
-            case .cursor_position:
+            case .cursor_position(_):
                 return True
             case _:
                 return False
@@ -73,7 +73,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
             True if the wrapped value is a `KeyboardEnhancementFlags`, False otherwise.
         """
         match self:
-            case .keyboard_enhancement_flags:
+            case .keyboard_enhancement_flags(_):
                 return True
             case _:
                 return False
@@ -85,7 +85,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
             True if this is a primary device attributes response, False otherwise.
         """
         match self:
-            case .primary_device_attributes:
+            case .primary_device_attributes():
                 return True
             case _:
                 return False
@@ -139,7 +139,7 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
                 writer.write(t"InternalEvent(CursorPosition({value}))")
             case .keyboard_enhancement_flags(value):
                 writer.write(t"InternalEvent(KeyboardEnhancementFlags({value}))")
-            case .primary_device_attributes:
+            case .primary_device_attributes():
                 writer.write("InternalEvent(PrimaryDeviceAttributes)")
 
     def write_repr_to(self, mut writer: Some[Writer]):
@@ -155,5 +155,5 @@ __enum InternalEvent(ImplicitlyCopyable, Writable):
                 writer.write(t"InternalEvent(value=CursorPosition({value}))")
             case .keyboard_enhancement_flags(value):
                 writer.write(t"InternalEvent(value=KeyboardEnhancementFlags({value}))")
-            case .primary_device_attributes:
+            case .primary_device_attributes():
                 writer.write("InternalEvent(value=PrimaryDeviceAttributes)")

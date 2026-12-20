@@ -33,7 +33,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(fd.value))
+    _ = external_call["close", c_int](c_int(fd._value))
 
 
 def _ready_count[T: Selector](mut selector: T, fd: RawFileDescriptor) raises -> Int:
@@ -65,7 +65,7 @@ def test_default_selector_reports_a_readable_pipe() raises:
     write_fd.write_bytes("x".as_bytes())
     var ready = selector.select(0)
     assert_equal(len(ready), 1)
-    assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
+    assert_true(Bool(ready[Int(read_fd._value)] & Event.READ))
 
     selector.close()
     _close(read_fd)

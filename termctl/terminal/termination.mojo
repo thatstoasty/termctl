@@ -184,7 +184,7 @@ def guard_against_termination(descriptor: RawFileDescriptor, original: Termios) 
         raise Error("Cleanup sequence is too long for a termination guard")
 
     var state = _restoration()
-    state[].descriptor = Int32(descriptor.value)
+    state[].descriptor = Int32(descriptor._value)
     state[].original = original
     state[].cleanup_length = Int32(len(sequence))
     for i in range(len(sequence)):

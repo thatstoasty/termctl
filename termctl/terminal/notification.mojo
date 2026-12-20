@@ -2,7 +2,7 @@
 from termctl.terminal.sgr import OSC, ST
 
 
-def notify(title: StringSlice, body: StringSlice) -> None:
+def notify(title: StringSpan, body: StringSpan) -> None:
     """Sends a notification to the terminal.
 
     Args:

@@ -15,7 +15,7 @@ from termctl.event.event import (
 from termctl.event.parser import parse_event
 
 
-def _key(sequence: StringSlice) raises -> KeyEvent:
+def _key(sequence: StringSpan) raises -> KeyEvent:
     """Parse a sequence that must produce one key event.
 
     Args:
@@ -43,14 +43,14 @@ def _key(sequence: StringSlice) raises -> KeyEvent:
 
 def test_csi_tilde_keys() raises:
     """`CSI number ~` carries the number in decimal, so it needs a decimal read."""
-    assert_equal(_key("\x1b[1~").code, KeyCode.home, msg="CSI 1 ~ is Home")
-    assert_equal(_key("\x1b[2~").code, KeyCode.insert, msg="CSI 2 ~ is Insert")
-    assert_equal(_key("\x1b[3~").code, KeyCode.delete, msg="CSI 3 ~ is Delete")
-    assert_equal(_key("\x1b[4~").code, KeyCode.end, msg="CSI 4 ~ is End")
-    assert_equal(_key("\x1b[5~").code, KeyCode.page_up, msg="CSI 5 ~ is PageUp")
-    assert_equal(_key("\x1b[6~").code, KeyCode.page_down, msg="CSI 6 ~ is PageDown")
-    assert_equal(_key("\x1b[7~").code, KeyCode.home, msg="CSI 7 ~ is Home")
-    assert_equal(_key("\x1b[8~").code, KeyCode.end, msg="CSI 8 ~ is End")
+    assert_equal(_key("\x1b[1~").code, KeyCode.home(), msg="CSI 1 ~ is Home")
+    assert_equal(_key("\x1b[2~").code, KeyCode.insert(), msg="CSI 2 ~ is Insert")
+    assert_equal(_key("\x1b[3~").code, KeyCode.delete(), msg="CSI 3 ~ is Delete")
+    assert_equal(_key("\x1b[4~").code, KeyCode.end(), msg="CSI 4 ~ is End")
+    assert_equal(_key("\x1b[5~").code, KeyCode.page_up(), msg="CSI 5 ~ is PageUp")
+    assert_equal(_key("\x1b[6~").code, KeyCode.page_down(), msg="CSI 6 ~ is PageDown")
+    assert_equal(_key("\x1b[7~").code, KeyCode.home(), msg="CSI 7 ~ is Home")
+    assert_equal(_key("\x1b[8~").code, KeyCode.end(), msg="CSI 8 ~ is End")
 
 
 def test_csi_tilde_function_keys() raises:
@@ -65,18 +65,18 @@ def test_csi_tilde_function_keys() raises:
 
 def test_csi_arrow_keys() raises:
     """Unmodified arrows take the single-byte path."""
-    assert_equal(_key("\x1b[A").code, KeyCode.up, msg="CSI A is Up")
-    assert_equal(_key("\x1b[B").code, KeyCode.down, msg="CSI B is Down")
-    assert_equal(_key("\x1b[C").code, KeyCode.right, msg="CSI C is Right")
-    assert_equal(_key("\x1b[D").code, KeyCode.left, msg="CSI D is Left")
-    assert_equal(_key("\x1b[H").code, KeyCode.home, msg="CSI H is Home")
-    assert_equal(_key("\x1b[F").code, KeyCode.end, msg="CSI F is End")
+    assert_equal(_key("\x1b[A").code, KeyCode.up(), msg="CSI A is Up")
+    assert_equal(_key("\x1b[B").code, KeyCode.down(), msg="CSI B is Down")
+    assert_equal(_key("\x1b[C").code, KeyCode.right(), msg="CSI C is Right")
+    assert_equal(_key("\x1b[D").code, KeyCode.left(), msg="CSI D is Left")
+    assert_equal(_key("\x1b[H").code, KeyCode.home(), msg="CSI H is Home")
+    assert_equal(_key("\x1b[F").code, KeyCode.end(), msg="CSI F is End")
 
 
 def test_csi_modifiers() raises:
     """The modifier parameter is `mask + 1`, in decimal."""
     var shift_up = _key("\x1b[1;2A")
-    assert_equal(shift_up.code, KeyCode.up, msg="Shift+Up is still Up")
+    assert_equal(shift_up.code, KeyCode.up(), msg="Shift+Up is still Up")
     assert_equal(shift_up.modifiers, KeyModifiers.SHIFT, msg="`;2` is Shift alone")
 
     assert_equal(_key("\x1b[1;3A").modifiers, KeyModifiers.ALT, msg="`;3` is Alt alone")
@@ -101,9 +101,9 @@ def test_csi_u_codepoints() raises:
     """The Kitty protocol names a key by its codepoint, in decimal."""
     assert_equal(_key("\x1b[97u").code, KeyCode.from_string("a"), msg="97 is 'a'")
     assert_equal(_key("\x1b[122u").code, KeyCode.from_string("z"), msg="122 is 'z'")
-    assert_equal(_key("\x1b[9u").code, KeyCode.tab, msg="9 is Tab")
-    assert_equal(_key("\x1b[13u").code, KeyCode.enter, msg="13 is Enter")
-    assert_equal(_key("\x1b[27u").code, KeyCode.esc, msg="27 is Esc")
+    assert_equal(_key("\x1b[9u").code, KeyCode.tab(), msg="9 is Tab")
+    assert_equal(_key("\x1b[13u").code, KeyCode.enter(), msg="13 is Enter")
+    assert_equal(_key("\x1b[27u").code, KeyCode.esc(), msg="27 is Esc")
 
 
 def test_csi_u_functional_keys() raises:
@@ -122,7 +122,7 @@ def test_csi_u_functional_keys() raises:
     )
     assert_equal(_key("\x1b[57376u").code, KeyCode.function(13), msg="57376 is F13")
     assert_equal(_key("\x1b[57398u").code, KeyCode.function(35), msg="57398 is F35")
-    assert_equal(_key("\x1b[57358u").code, KeyCode.caps_lock, msg="57358 is Caps Lock")
+    assert_equal(_key("\x1b[57358u").code, KeyCode.caps_lock(), msg="57358 is Caps Lock")
 
 
 def test_malformed_parameters_raise() raises:
@@ -137,10 +137,10 @@ def test_malformed_parameters_raise() raises:
 def test_focus_and_paste() raises:
     """The sequences that carry no parameters still parse."""
     var focus = parse_event("\x1b[I".as_bytes(), False, True).value().as_event().value()
-    assert_equal(focus, Event.focus_gained, msg="CSI I is focus gained")
+    assert_equal(focus, Event.focus_gained(), msg="CSI I is focus gained")
 
     var lost = parse_event("\x1b[O".as_bytes(), False, True).value().as_event().value()
-    assert_equal(lost, Event.focus_lost, msg="CSI O is focus lost")
+    assert_equal(lost, Event.focus_lost(), msg="CSI O is focus lost")
 
     var pasted = parse_event("\x1b[200~hello\x1b[201~".as_bytes(), False, True).value().as_event().value()
     assert_equal(pasted.as_paste_event().value(), "hello", msg="a bracketed paste carries its text")
@@ -164,9 +164,9 @@ def test_sgr_mouse() raises:
 
 def test_control_characters() raises:
     """The single-byte sequences need no parameter parsing at all."""
-    assert_equal(_key("\r").code, KeyCode.enter, msg="CR is Enter")
-    assert_equal(_key("\t").code, KeyCode.tab, msg="HT is Tab")
-    assert_equal(_key("\x7f").code, KeyCode.backspace, msg="DEL is Backspace")
+    assert_equal(_key("\r").code, KeyCode.enter(), msg="CR is Enter")
+    assert_equal(_key("\t").code, KeyCode.tab(), msg="HT is Tab")
+    assert_equal(_key("\x7f").code, KeyCode.backspace(), msg="DEL is Backspace")
     assert_equal(_key("q").code, KeyCode.from_string("q"), msg="a plain byte is its character")
 
     var ctrl_a = _key("\x01")

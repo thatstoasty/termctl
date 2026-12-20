@@ -22,7 +22,7 @@ def _write(descriptor: RawFileDescriptor, byte: UInt8):
     """
     var value = byte
     _ = external_call["write", c_ssize_t](
-        descriptor.value, MutPointer(to=value).unsafe_bitcast[NoneType](), c_size_t(1)
+        descriptor._value, MutPointer(to=value).unsafe_bitcast[NoneType](), c_size_t(1)
     )
 
 
@@ -43,24 +43,24 @@ def _is_nonblocking(descriptor: RawFileDescriptor) -> Bool:
     """
     comptime F_GETFL = 3
     comptime O_NONBLOCK = 0x0004 if CompilationTarget.is_macos() else 0x800
-    var flags = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptor.value), c_int(F_GETFL))
+    var flags = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptor._value), c_int(F_GETFL))
     return flags != -1 and (flags & c_int(O_NONBLOCK)) != 0
 
 
 def test_the_pipe_does_not_block() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     assert_true(_is_nonblocking(watcher.read_descriptor))
     # Held to here: Mojo destroys a value at its last use, and reading the
     # descriptor would otherwise be that use, closing the pipe before `fcntl`.
     _ = watcher^
 
 def test_nothing_pending_to_begin_with() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     assert_false(watcher.drain().__bool__())
 
 
 def test_a_suspend_is_reported_as_false() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     _write(watcher.write_descriptor, SUSPEND_BYTE)
 
     var seen = watcher.drain()
@@ -69,7 +69,7 @@ def test_a_suspend_is_reported_as_false() raises:
 
 
 def test_a_resume_is_reported_as_true() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     _write(watcher.write_descriptor, RESUME_BYTE)
 
     var seen = watcher.drain()
@@ -78,7 +78,7 @@ def test_a_resume_is_reported_as_true() raises:
 
 
 def test_draining_clears_the_pipe() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     _write(watcher.write_descriptor, SUSPEND_BYTE)
     assert_true(watcher.drain().__bool__())
     assert_false(watcher.drain().__bool__())
@@ -87,7 +87,7 @@ def test_draining_clears_the_pipe() raises:
 def test_the_latest_state_wins() raises:
     # A suspend and its resume can queue together while the process is stopped.
     # What the application needs to know is where it ended up.
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     _write(watcher.write_descriptor, SUSPEND_BYTE)
     _write(watcher.write_descriptor, RESUME_BYTE)
 
@@ -97,7 +97,7 @@ def test_the_latest_state_wins() raises:
 
 
 def test_arming_and_retiring() raises:
-    var watcher = SuspendWatcher(stdin)
+    var watcher = SuspendWatcher(stdin._value)
     assert_true(_state()[].armed)
 
     watcher^.__deinit__()

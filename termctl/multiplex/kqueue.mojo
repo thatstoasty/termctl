@@ -312,15 +312,15 @@ struct KQueueSelector(Movable, Selector):
             Error: If the kernel rejects the registration change.
         """
         if events_to_monitor & Event.READ:
-            self._submit_change(Int(file_descriptor.value), EVFILT_READ, EV_ADD | EV_ENABLE | EV_CLEAR)
+            self._submit_change(Int(file_descriptor._value), EVFILT_READ, EV_ADD | EV_ENABLE | EV_CLEAR)
 
         if events_to_monitor & Event.WRITE:
-            self._submit_change(Int(file_descriptor.value), EVFILT_WRITE, EV_ADD | EV_ENABLE | EV_CLEAR)
+            self._submit_change(Int(file_descriptor._value), EVFILT_WRITE, EV_ADD | EV_ENABLE | EV_CLEAR)
 
-        if Int(file_descriptor.value) in self.registrations:
-            self.registrations[Int(file_descriptor.value)] |= events_to_monitor
+        if Int(file_descriptor._value) in self.registrations:
+            self.registrations[Int(file_descriptor._value)] |= events_to_monitor
         else:
-            self.registrations[Int(file_descriptor.value)] = events_to_monitor
+            self.registrations[Int(file_descriptor._value)] = events_to_monitor
 
     def unregister(mut self, file_descriptor: RawFileDescriptor, events_to_stop: Event) raises -> None:
         """Unregister specific readiness events for a file descriptor.
@@ -333,19 +333,19 @@ struct KQueueSelector(Movable, Selector):
             Error: If the kernel rejects removal of an existing registration.
         """
         if events_to_stop & Event.READ:
-            self._delete_change(Int(file_descriptor.value), EVFILT_READ)
+            self._delete_change(Int(file_descriptor._value), EVFILT_READ)
 
         if events_to_stop & Event.WRITE:
-            self._delete_change(Int(file_descriptor.value), EVFILT_WRITE)
+            self._delete_change(Int(file_descriptor._value), EVFILT_WRITE)
 
-        if Int(file_descriptor.value) not in self.registrations:
+        if Int(file_descriptor._value) not in self.registrations:
             return
 
-        var remaining = Event(self.registrations[Int(file_descriptor.value)].value & ~events_to_stop.value)
+        var remaining = Event(self.registrations[Int(file_descriptor._value)].value & ~events_to_stop.value)
         if remaining:
-            self.registrations[Int(file_descriptor.value)] = remaining
+            self.registrations[Int(file_descriptor._value)] = remaining
         else:
-            _ = self.registrations.pop(Int(file_descriptor.value))
+            _ = self.registrations.pop(Int(file_descriptor._value))
 
     def select(mut self, timeout: Optional[Int]) raises -> Dict[Int, Event]:
         """Wait for registered file descriptors to become ready.

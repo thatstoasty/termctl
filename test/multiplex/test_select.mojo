@@ -40,7 +40,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(fd.value))
+    _ = external_call["close", c_int](c_int(fd._value))
 
 
 def _elapsed_micros(start: Int) -> Int:
@@ -92,8 +92,8 @@ def test_select_reports_ready_descriptor() raises -> None:
 
     var ready = selector.select(0)
     assert_equal(len(ready), 1)
-    assert_true(Int(read_fd.value) in ready)
-    assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
+    assert_true(Int(read_fd._value) in ready)
+    assert_true(Bool(ready[Int(read_fd._value)] & Event.READ))
 
     selector.close()
     _close(read_fd)
@@ -121,7 +121,7 @@ def test_select_blocking_timeout_returns_when_ready() raises -> None:
     var elapsed = _elapsed_micros(start)
 
     assert_equal(len(ready), 1)
-    assert_true(Int(read_fd.value) in ready)
+    assert_true(Int(read_fd._value) in ready)
     assert_true(elapsed < 1_000_000, String("blocking select should return at once, took ", elapsed, "us"))
 
     selector.close()

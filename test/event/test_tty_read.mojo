@@ -26,7 +26,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(fd.value))
+    _ = external_call["close", c_int](c_int(fd._value))
 
 
 def test_read_returns_byte_count() raises -> None:

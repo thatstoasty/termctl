@@ -131,8 +131,8 @@ struct ResizeWatcher(Movable):
         it costs a branch per resize and touches nothing.
         """
         _slot()[] = -1
-        _ = external_call["close", c_int](c_int(self.read_descriptor.value))
-        _ = external_call["close", c_int](c_int(self.write_descriptor.value))
+        _ = external_call["close", c_int](c_int(self.read_descriptor._value))
+        _ = external_call["close", c_int](c_int(self.write_descriptor._value))
 
     def drain(mut self) -> Bool:
         """Clears any pending notifications.
@@ -149,7 +149,7 @@ struct ResizeWatcher(Movable):
             # Matches the signature the standard library declares for `read`;
             # a symbol may only be declared one way per binary.
             var count = external_call["read", c_ssize_t](
-                self.read_descriptor.value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(64)
+                self.read_descriptor._value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(64)
             )
             if count <= 0:
                 return seen

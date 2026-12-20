@@ -2,7 +2,7 @@
 from mist.color import Color, hex_to_string
 
 
-def parse_xterm_color(sequence: StringSlice) raises -> Tuple[UInt8, UInt8, UInt8]:
+def parse_xterm_color(sequence: StringSpan) raises -> Tuple[UInt8, UInt8, UInt8]:
     """Parses an xterm color sequence.
 
     Args:
@@ -30,7 +30,7 @@ def parse_xterm_color(sequence: StringSlice) raises -> Tuple[UInt8, UInt8, UInt8
             repr(sequence),
         )
 
-    def convert_part_to_color(part: StringSlice) raises -> UInt8:
+    def convert_part_to_color(part: StringSpan) raises -> UInt8:
         """Converts a hex color part to an UInt8.
 
         Args:
@@ -60,7 +60,7 @@ struct XTermColor(Writable):
     var b: UInt8
     """Blue component of the color."""
 
-    def __init__(out self, color: StringSlice) raises:
+    def __init__(out self, color: StringSpan) raises:
         """Initializes the XTermColor by parsing an `rgb:rr/gg/bb` sequence.
 
         Args:

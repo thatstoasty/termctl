@@ -72,8 +72,10 @@ def test_cleanup_undoes_every_feature() raises:
 def test_the_cursor_is_shown_last() raises:
     # It has to come after leaving the alternate screen, or it is made visible
     # on a buffer the user is about to stop looking at.
-    var show = CLEANUP_SEQUENCE.find("[?25h")
-    var leave = CLEANUP_SEQUENCE.find("[?1049l")
+    guard case .some(show) = CLEANUP_SEQUENCE.find("[?25h") else:
+        raise Error("the cursor is never shown")
+    guard case .some(leave) = CLEANUP_SEQUENCE.find("[?1049l") else:
+        raise Error("the alternate screen is never left")
     assert_true(leave < show)
 
 

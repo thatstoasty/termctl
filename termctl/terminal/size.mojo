@@ -106,7 +106,7 @@ def terminal_size(file_descriptor: RawFileDescriptor) -> Optional[Size]:
         The size, or None if the descriptor is not a terminal.
     """
     var winsize = _WinSize()
-    if _ioctl(c_int(file_descriptor.value), c_ulong(_TIOCGWINSZ), MutPointer(to=winsize)) != 0:
+    if _ioctl(c_int(file_descriptor._value), c_ulong(_TIOCGWINSZ), MutPointer(to=winsize)) != 0:
         return None
 
     # A terminal that reports no size is as useless as one that errors, and

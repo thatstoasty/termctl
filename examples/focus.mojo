@@ -14,9 +14,9 @@ def handle_events[T: Selector, //](mut reader: EventReader[T]) raises:
                 if key_event.code == KeyCode.from_string("q"):
                     print("Exiting on 'q' key press.", end="\r\n")
                     break
-            case .focus_gained:
+            case .focus_gained():
                 print("Focus gained", end="\r\n")
-            case .focus_lost:
+            case .focus_lost():
                 print("Focus lost", end="\r\n")
             case _:
                 print("Received event:", event, end="\r\n")

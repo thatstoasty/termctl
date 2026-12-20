@@ -29,7 +29,7 @@ def _is_nonblocking(descriptor: RawFileDescriptor) -> Bool:
     """
     comptime F_GETFL = 3
     comptime O_NONBLOCK = 0x0004 if CompilationTarget.is_macos() else 0x800
-    var flags = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptor.value), c_int(F_GETFL))
+    var flags = external_call["fcntl", c_int, num_fixed_args=2](c_int(descriptor._value), c_int(F_GETFL))
     return flags != -1 and (flags & c_int(O_NONBLOCK)) != 0
 
 
