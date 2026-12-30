@@ -39,7 +39,7 @@ from termctl.event.event import (
 )
 
 
-def starts_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8, origin]) -> Bool:
+def starts_with[origin: ImmOrigin, //, pattern: StringSpan](buffer: Span[UInt8, origin]) -> Bool:
     """Check whether the buffer starts with the given byte pattern.
 
     Parameters:
@@ -62,7 +62,7 @@ def starts_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8,
     return True
 
 
-def assert_starts_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8, origin]) raises:
+def assert_starts_with[origin: ImmOrigin, //, pattern: StringSpan](buffer: Span[UInt8, origin]) raises:
     """Assert that the buffer starts with the given pattern.
 
     Parameters:
@@ -75,14 +75,14 @@ def assert_starts_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span
         Error if the buffer does not start with pattern.
     """
     # TODO: Test which is faster - converting pattern to bytes at comptime or comparing as string slices
-    # if not StringSlice(from_utf8=buffer).startswith(pattern):
+    # if not StringSpan(from_utf8=buffer).startswith(pattern):
     #     raise Error("Buffer does not start with expected pattern: ", pattern)
 
     if not starts_with[pattern](buffer):
         raise Error("Buffer does not start with expected pattern: ", pattern)
 
 
-def ends_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8, origin]) -> Bool:
+def ends_with[origin: ImmOrigin, //, pattern: StringSpan](buffer: Span[UInt8, origin]) -> Bool:
     """Check whether the buffer ends with the given byte pattern.
 
     Parameters:
@@ -104,7 +104,7 @@ def ends_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8, o
     return True
 
 
-def assert_ends_with[origin: ImmOrigin, //, pattern: StringSlice](buffer: Span[UInt8, origin]) raises:
+def assert_ends_with[origin: ImmOrigin, //, pattern: StringSpan](buffer: Span[UInt8, origin]) raises:
     """Assert that the buffer ends with the given pattern.
 
     Parameters:
@@ -156,7 +156,7 @@ def _char_to_digit(c: UInt8) -> Optional[UInt8]:
     return None
 
 
-def _parse_parameter(value: StringSlice) raises -> UInt8:
+def _parse_parameter(value: StringSpan) raises -> UInt8:
     """Convert a CSI parameter to the number it spells.
 
     A parameter is decimal text, so `Codepoint.ord` is not what reads it: that
@@ -178,12 +178,12 @@ def _parse_parameter(value: StringSlice) raises -> UInt8:
     except:
         raise could_not_parse_event_error()
 
-    if number < 0 or number > Int(UInt8.MAX):
+    if number < 0 or number > Int(UInt8.max):
         raise could_not_parse_event_error()
     return UInt8(number)
 
 
-def _parse_codepoint_parameter(value: StringSlice) raises -> Codepoint:
+def _parse_codepoint_parameter(value: StringSpan) raises -> Codepoint:
     """Convert a CSI parameter to the codepoint it names.
 
     The Kitty keyboard protocol writes a key's codepoint as decimal text, so
@@ -205,7 +205,7 @@ def _parse_codepoint_parameter(value: StringSlice) raises -> Codepoint:
     except:
         raise could_not_parse_event_error()
 
-    if number < 0 or number > Int(UInt32.MAX):
+    if number < 0 or number > Int(UInt32.max):
         raise could_not_parse_event_error()
 
     var codepoint = Codepoint.from_u32(UInt32(number))
@@ -339,47 +339,47 @@ def translate_functional_key_code(codepoint: Codepoint) -> Optional[Tuple[KeyCod
     elif value == 57413:
         return (KeyCode.from_string("+"), KeyEventState.KEYPAD)
     elif value == 57414:
-        return (KeyCode.enter, KeyEventState.KEYPAD)
+        return (KeyCode.enter(), KeyEventState.KEYPAD)
     elif value == 57415:
         return (KeyCode.from_string("="), KeyEventState.KEYPAD)
     elif value == 57416:
         return (KeyCode.from_string(","), KeyEventState.KEYPAD)
     elif value == 57417:
-        return (KeyCode.left, KeyEventState.KEYPAD)
+        return (KeyCode.left(), KeyEventState.KEYPAD)
     elif value == 57418:
-        return (KeyCode.right, KeyEventState.KEYPAD)
+        return (KeyCode.right(), KeyEventState.KEYPAD)
     elif value == 57419:
-        return (KeyCode.up, KeyEventState.KEYPAD)
+        return (KeyCode.up(), KeyEventState.KEYPAD)
     elif value == 57420:
-        return (KeyCode.down, KeyEventState.KEYPAD)
+        return (KeyCode.down(), KeyEventState.KEYPAD)
     elif value == 57421:
-        return (KeyCode.page_up, KeyEventState.KEYPAD)
+        return (KeyCode.page_up(), KeyEventState.KEYPAD)
     elif value == 57422:
-        return (KeyCode.page_down, KeyEventState.KEYPAD)
+        return (KeyCode.page_down(), KeyEventState.KEYPAD)
     elif value == 57423:
-        return (KeyCode.home, KeyEventState.KEYPAD)
+        return (KeyCode.home(), KeyEventState.KEYPAD)
     elif value == 57424:
-        return (KeyCode.end, KeyEventState.KEYPAD)
+        return (KeyCode.end(), KeyEventState.KEYPAD)
     elif value == 57425:
-        return (KeyCode.insert, KeyEventState.KEYPAD)
+        return (KeyCode.insert(), KeyEventState.KEYPAD)
     elif value == 57426:
-        return (KeyCode.delete, KeyEventState.KEYPAD)
+        return (KeyCode.delete(), KeyEventState.KEYPAD)
     elif value == 57427:
-        return (KeyCode.keypad_begin, KeyEventState.KEYPAD)
+        return (KeyCode.keypad_begin(), KeyEventState.KEYPAD)
 
     # Lock and function keys (return with empty state)
     elif value == 57358:
-        return (KeyCode.caps_lock, KeyEventState.NONE)
+        return (KeyCode.caps_lock(), KeyEventState.NONE)
     elif value == 57359:
-        return (KeyCode.scroll_lock, KeyEventState.NONE)
+        return (KeyCode.scroll_lock(), KeyEventState.NONE)
     elif value == 57360:
-        return (KeyCode.num_lock, KeyEventState.NONE)
+        return (KeyCode.num_lock(), KeyEventState.NONE)
     elif value == 57361:
-        return (KeyCode.print_screen, KeyEventState.NONE)
+        return (KeyCode.print_screen(), KeyEventState.NONE)
     elif value == 57362:
-        return (KeyCode.pause, KeyEventState.NONE)
+        return (KeyCode.pause(), KeyEventState.NONE)
     elif value == 57363:
-        return (KeyCode.menu, KeyEventState.NONE)
+        return (KeyCode.menu(), KeyEventState.NONE)
     elif value >= 57376 and value <= 57398:
         # F13-F35
         var fn_num = UInt8(value - 57376 + 13)
@@ -495,15 +495,15 @@ def parse_cb(cb: Codepoint) raises -> Tuple[MouseEventKind, KeyModifiers]:
     elif button_number == 3 and not dragging:
         kind = MouseEventKind.release(MouseButton.Left)
     elif (button_number == 3 or button_number == 4 or button_number == 5) and dragging:
-        kind = MouseEventKind.moved
+        kind = MouseEventKind.moved()
     elif button_number == 4 and not dragging:
-        kind = MouseEventKind.scroll_up
+        kind = MouseEventKind.scroll_up()
     elif button_number == 5 and not dragging:
-        kind = MouseEventKind.scroll_down
+        kind = MouseEventKind.scroll_down()
     elif button_number == 6 and not dragging:
-        kind = MouseEventKind.scroll_left
+        kind = MouseEventKind.scroll_left()
     elif button_number == 7 and not dragging:
-        kind = MouseEventKind.scroll_right
+        kind = MouseEventKind.scroll_right()
     else:
         raise could_not_parse_event_error()
 
@@ -537,7 +537,7 @@ def parse_csi_rxvt_mouse[origin: ImmOrigin, //](buffer: Span[UInt8, origin]) rai
     assert_ends_with["M"](buffer)
 
     # Parse the parameters between ESC[ and M
-    var s = StringSlice(from_utf8=buffer[2 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[2 : len(buffer) - 1])
     var parts = s.split(";")
 
     if len(parts) < 3:
@@ -629,7 +629,7 @@ def parse_csi_sgr_mouse[origin: ImmOrigin, //](buffer: Span[UInt8, origin]) rais
         return None
 
     # Parse the parameters between ESC[< and M/m
-    var s = StringSlice(from_utf8=buffer[3 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[3 : len(buffer) - 1])
     var parts = s.split(";")
 
     if len(parts) < 3:
@@ -688,7 +688,7 @@ def parse_csi_cursor_position[origin: ImmOrigin, //](buffer: Span[UInt8, origin]
     assert_ends_with["R"](buffer)
 
     # Parse the parameters between ESC[ and R
-    var s = StringSlice(from_utf8=buffer[2 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[2 : len(buffer) - 1])
     var parts = s.split(";")
 
     if len(parts) < 2:
@@ -768,7 +768,7 @@ def parse_csi_primary_device_attributes[
     # Buffer should start with ESC [ ? and end with c
     assert_starts_with[CSI + "?"](buffer)
     assert_ends_with["c"](buffer)
-    return InternalEvent.primary_device_attributes
+    return InternalEvent.primary_device_attributes()
 
 
 # ============================================================================
@@ -790,7 +790,7 @@ def parse_csi_modifier_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origi
     """
     # Parse the string portion between ESC[ and the final byte
     assert_starts_with[CSI](buffer)
-    var s = StringSlice(from_utf8=buffer[2 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[2 : len(buffer) - 1])
     var parts = s.split(";")
 
     var modifiers = KeyModifiers.NONE
@@ -819,17 +819,17 @@ def parse_csi_modifier_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origi
 
     var keycode: KeyCode
     if key == A_BYTE:
-        keycode = KeyCode.up
+        keycode = KeyCode.up()
     elif key == B_BYTE:
-        keycode = KeyCode.down
+        keycode = KeyCode.down()
     elif key == C_BYTE:
-        keycode = KeyCode.right
+        keycode = KeyCode.right()
     elif key == D_BYTE:
-        keycode = KeyCode.left
+        keycode = KeyCode.left()
     elif key == F_BYTE:
-        keycode = KeyCode.end
+        keycode = KeyCode.end()
     elif key == H_BYTE:
-        keycode = KeyCode.home
+        keycode = KeyCode.home()
     elif key == P_BYTE:
         keycode = KeyCode.function(1)
     elif key == Q_BYTE:
@@ -868,7 +868,7 @@ def parse_csi_special_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origin
     assert_starts_with[CSI](buffer)
     assert_ends_with["~"](buffer)
 
-    var s = StringSlice(from_utf8=buffer[2 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[2 : len(buffer) - 1])
     var parts = s.split(";")
 
     if len(parts) < 1 or parts[0].byte_length() == 0:
@@ -893,17 +893,17 @@ def parse_csi_special_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, origin
 
     var keycode: KeyCode
     if first == 1 or first == 7:
-        keycode = KeyCode.home
+        keycode = KeyCode.home()
     elif first == 2:
-        keycode = KeyCode.insert
+        keycode = KeyCode.insert()
     elif first == 3:
-        keycode = KeyCode.delete
+        keycode = KeyCode.delete()
     elif first == 4 or first == 8:
-        keycode = KeyCode.end
+        keycode = KeyCode.end()
     elif first == 5:
-        keycode = KeyCode.page_up
+        keycode = KeyCode.page_up()
     elif first == 6:
-        keycode = KeyCode.page_down
+        keycode = KeyCode.page_down()
     elif first >= 11 and first <= 15:
         keycode = KeyCode.function(first - 10)
     elif first >= 17 and first <= 21:
@@ -945,7 +945,7 @@ def parse_csi_u_encoded_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, orig
     assert_starts_with[CSI](buffer)
     assert_ends_with["u"](buffer)
 
-    var s = StringSlice(from_utf8=buffer[2 : len(buffer) - 1])
+    var s = StringSpan(from_utf8=buffer[2 : len(buffer) - 1])
     var parts = s.split(";")
 
     if len(parts) < 1:
@@ -984,17 +984,17 @@ def parse_csi_u_encoded_key_code[origin: ImmOrigin, //](buffer: Span[UInt8, orig
     else:
         # Try to convert codepoint to character
         if codepoint == Codepoint(0x1B):
-            keycode = KeyCode.esc
+            keycode = KeyCode.esc()
         # TODO: Why does Enter come through as captial J?
         elif codepoint == Codepoint(0x0D) or codepoint == Codepoint(0x0A):  # \r or \n
-            keycode = KeyCode.enter
+            keycode = KeyCode.enter()
         elif codepoint == Codepoint(0x09):  # \t
             if modifiers.contains(KeyModifiers.SHIFT):
-                keycode = KeyCode.back_tab
+                keycode = KeyCode.back_tab()
             else:
-                keycode = KeyCode.tab
+                keycode = KeyCode.tab()
         elif codepoint == Codepoint(0x7F):  # DEL
-            keycode = KeyCode.backspace
+            keycode = KeyCode.backspace()
         elif codepoint <= Codepoint(0x10FFFF):
             # Valid Unicode codepoint
             keycode = KeyCode.char(codepoint)
@@ -1082,10 +1082,10 @@ def parse_utf8_char[origin: ImmOrigin, //](buffer: Span[UInt8, origin]) raises -
         return None
 
     try:
-        var input = StringSlice(from_utf8=buffer)
+        var input = StringSpan(from_utf8=buffer)
         if input.count_codepoints() > 1:
             raise Error("Expected a single character, got multiple codepoints")
-        return Codepoint.ord(input)
+        return Codepoint(input)
     except:
         pass
 
@@ -1283,27 +1283,27 @@ def parse_csi[origin: ImmOrigin, //](buffer: Span[UInt8, origin]) raises -> Opti
             raise could_not_parse_event_error()
 
     elif third_byte == D_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.left, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.left(), KeyModifiers.NONE)))
     elif third_byte == C_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.right, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.right(), KeyModifiers.NONE)))
     elif third_byte == A_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.up, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.up(), KeyModifiers.NONE)))
     elif third_byte == B_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.down, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.down(), KeyModifiers.NONE)))
     elif third_byte == H_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.home, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.home(), KeyModifiers.NONE)))
     elif third_byte == F_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.end, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.end(), KeyModifiers.NONE)))
     elif third_byte == Z_BYTE:
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.back_tab, KeyModifiers.SHIFT, KeyEventKind.Press)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.back_tab(), KeyModifiers.SHIFT, KeyEventKind.Press)))
     elif third_byte == M_BYTE:
         return parse_csi_normal_mouse(buffer)
     elif third_byte == LESS_THAN_BYTE:
         return parse_csi_sgr_mouse(buffer)
     elif third_byte == I_BYTE:
-        return InternalEvent.event(Event.focus_gained)
+        return InternalEvent.event(Event.focus_gained())
     elif third_byte == O_BYTE:
-        return InternalEvent.event(Event.focus_lost)
+        return InternalEvent.event(Event.focus_lost())
     elif third_byte == SEMICOLON_BYTE:
         return parse_csi_modifier_key_code(buffer)
     elif third_byte == P_BYTE:
@@ -1388,7 +1388,7 @@ def parse_event[
                 return None
             else:
                 # Just ESC key
-                return InternalEvent.event(Event.key(KeyEvent(KeyCode.esc, KeyModifiers.NONE)))
+                return InternalEvent.event(Event.key(KeyEvent(KeyCode.esc(), KeyModifiers.NONE)))
         else:
             var second_byte = buffer[1]
             if second_byte == O_BYTE:
@@ -1398,17 +1398,17 @@ def parse_event[
 
                 var third_byte = buffer[2]
                 if third_byte == D_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.left, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.left(), KeyModifiers.NONE)))
                 elif third_byte == C_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.right, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.right(), KeyModifiers.NONE)))
                 elif third_byte == A_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.up, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.up(), KeyModifiers.NONE)))
                 elif third_byte == B_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.down, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.down(), KeyModifiers.NONE)))
                 elif third_byte == H_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.home, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.home(), KeyModifiers.NONE)))
                 elif third_byte == F_BYTE:
-                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.end, KeyModifiers.NONE)))
+                    return InternalEvent.event(Event.key(KeyEvent(KeyCode.end(), KeyModifiers.NONE)))
                 elif third_byte >= P_BYTE and third_byte <= S_BYTE:
                     # F1-F4
                     var fn_num = 1 + third_byte - P_BYTE
@@ -1419,7 +1419,7 @@ def parse_event[
                 return parse_csi(buffer)
             elif second_byte == ESC_BYTE:
                 # Double ESC
-                return InternalEvent.event(Event.key(KeyEvent(KeyCode.esc, KeyModifiers.NONE)))
+                return InternalEvent.event(Event.key(KeyEvent(KeyCode.esc(), KeyModifiers.NONE)))
             else:
                 # Alt + key combination
                 # Parse the rest recursively and add ALT modifier
@@ -1445,20 +1445,20 @@ def parse_event[
                 return None
 
     elif first_byte == CR_BYTE:  # \r or \n - Enter
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.enter, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.enter(), KeyModifiers.NONE)))
 
     # \n = 0xA, which is also the keycode for Ctrl+J. The only reason we get
     # newlines as input is because the terminal converts \r into \n for us. When we
     # enter raw mode, we disable that, so \n no longer has any meaning - it's better to
     # use Ctrl+J. Waiting to handle it here means it gets picked up later
     elif first_byte == LF_BYTE and not raw_mode:  # \n - Enter (only in cooked mode)
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.enter, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.enter(), KeyModifiers.NONE)))
 
     elif first_byte == TAB_BYTE:  # \t - Tab
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.tab, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.tab(), KeyModifiers.NONE)))
 
     elif first_byte == DEL_BYTE:  # DEL - Backspace
-        return InternalEvent.event(Event.key(KeyEvent(KeyCode.backspace, KeyModifiers.NONE)))
+        return InternalEvent.event(Event.key(KeyEvent(KeyCode.backspace(), KeyModifiers.NONE)))
 
     elif first_byte >= CTRL_A and first_byte <= CTRL_Z:  # Ctrl+A through Ctrl+Z
         var char_code = first_byte - CTRL_A + A_BYTE

@@ -1,4 +1,5 @@
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from std.time import perf_counter_ns
@@ -40,7 +41,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(Int(fd.value)))
+    _ = external_call["close", c_int](c_int(Int(raw_fd(fd))))
 
 
 def _elapsed_us(start: Int) -> Int:
@@ -112,7 +113,7 @@ def test_readiness_before_registration_is_reported() raises:
         selector.register(read_fd, Event.READ)
         var ready = selector.select(0)
         assert_equal(len(ready), 1)
-        assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
+        assert_true(Bool(ready[Int(raw_fd(read_fd))] & Event.READ))
 
         selector.close()
         _close(read_fd)
@@ -160,9 +161,9 @@ def test_every_ready_descriptor_is_reported_correctly() raises:
 
         var ready = selector.select(0)
         assert_equal(len(ready), 2)
-        assert_true(Int(first_read.value) in ready)
-        assert_true(Int(third_read.value) in ready)
-        assert_false(Int(second_read.value) in ready)
+        assert_true(Int(raw_fd(first_read)) in ready)
+        assert_true(Int(raw_fd(third_read)) in ready)
+        assert_false(Int(raw_fd(second_read)) in ready)
 
         selector.close()
         _close(first_read)
@@ -181,14 +182,14 @@ def test_adding_and_removing_events_on_one_descriptor() raises:
 
         selector.register(write_fd, Event.WRITE)
         selector.register(write_fd, Event.READ)
-        assert_true(selector.registrations[Int(write_fd.value)] == Event.READ_WRITE)
+        assert_true(selector.registrations[Int(raw_fd(write_fd))] == Event.READ_WRITE)
 
         # A pipe's write end is writable and never readable.
         var ready = selector.select(0)
-        assert_true(ready[Int(write_fd.value)] == Event.WRITE)
+        assert_true(ready[Int(raw_fd(write_fd))] == Event.WRITE)
 
         selector.unregister(write_fd, Event.WRITE)
-        assert_true(selector.registrations[Int(write_fd.value)] == Event.READ)
+        assert_true(selector.registrations[Int(raw_fd(write_fd))] == Event.READ)
         assert_equal(len(selector.select(0)), 0)
 
         selector.close()
@@ -205,7 +206,7 @@ def test_a_hangup_is_reported_as_readable() raises:
         _close(write_fd)
 
         var ready = selector.select(0)
-        assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
+        assert_true(Bool(ready[Int(raw_fd(read_fd))] & Event.READ))
 
         selector.close()
         _close(read_fd)
@@ -219,18 +220,18 @@ def test_a_regular_file_is_always_ready() raises:
 
         var selector = EpollSelector()
         selector.register(fd, Event.READ)
-        assert_true(Int(fd.value) in selector.always_ready)
+        assert_true(Int(raw_fd(fd)) in selector.always_ready)
 
         # Blocking is requested, but an always-ready descriptor answers at once.
         var start = Int(perf_counter_ns())
         var ready = selector.select(None)
         assert_true(_elapsed_us(start) < 100_000)
-        assert_true(ready[Int(fd.value)] == Event.READ)
+        assert_true(ready[Int(raw_fd(fd))] == Event.READ)
 
         selector.unregister(fd, Event.READ)
-        assert_false(Int(fd.value) in selector.always_ready)
+        assert_false(Int(raw_fd(fd)) in selector.always_ready)
         selector.close()
-        file.close()
+        file^.close()
 
 
 def test_regular_file_does_not_hide_other_readiness() raises:
@@ -246,10 +247,10 @@ def test_regular_file_does_not_hide_other_readiness() raises:
 
         var ready = selector.select(None)
         assert_equal(len(ready), 2)
-        assert_true(Int(read_fd.value) in ready)
+        assert_true(Int(raw_fd(read_fd)) in ready)
 
         selector.close()
-        file.close()
+        file^.close()
         _close(read_fd)
         _close(write_fd)
 

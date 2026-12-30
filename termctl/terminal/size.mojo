@@ -11,6 +11,7 @@ expects the stack, and the call fails with `EFAULT`.
 """
 
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import c_int, c_ulong, external_call
 from std.memory import MutPointer
 from std.sys import CompilationTarget
@@ -106,7 +107,7 @@ def terminal_size(file_descriptor: RawFileDescriptor) -> Optional[Size]:
         The size, or None if the descriptor is not a terminal.
     """
     var winsize = _WinSize()
-    if _ioctl(c_int(file_descriptor.value), c_ulong(_TIOCGWINSZ), MutPointer(to=winsize)) != 0:
+    if _ioctl(c_int(raw_fd(file_descriptor)), c_ulong(_TIOCGWINSZ), MutPointer(to=winsize)) != 0:
         return None
 
     # A terminal that reports no size is as useless as one that errors, and

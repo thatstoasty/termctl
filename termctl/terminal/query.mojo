@@ -4,6 +4,7 @@
 - https://github.com/muesli/termenv/tree/master
 """
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std import os
 from std import sys
 from std.collections import BitSet, Array
@@ -61,7 +62,7 @@ def _select(
         List of (key, events) for ready file objects
         `events` is a bitwise mask of `EVENT_READ`|`EVENT_WRITE`.
     """
-    readers.set(Int(file_descriptor.value))
+    readers.set(Int(raw_fd(file_descriptor)))
 
     # `None` becomes a null `struct timeval *`, which blocks in the kernel until
     # the descriptor is ready. Previously it became a zero timeout, which polls.
@@ -73,18 +74,18 @@ def _select(
         tv = TimeValue(Int64(micros // 1_000_000), Int64(micros % 1_000_000))
 
     _ = select(
-        Int32(file_descriptor.value + 1),
+        Int32(raw_fd(file_descriptor) + 1),
         readers,
         writers,
         exceptions,
         tv^,
     )
 
-    if readers.test(Int(file_descriptor.value)):
-        readers.clear(Int(file_descriptor.value))
+    if readers.test(Int(raw_fd(file_descriptor))):
+        readers.clear(Int(raw_fd(file_descriptor)))
         return 0 | EVENT_READ
 
-    readers.clear(Int(file_descriptor.value))
+    readers.clear(Int(raw_fd(file_descriptor)))
     return 0
 
 
@@ -158,7 +159,7 @@ struct OSCParseState(Copyable, Equatable, TrivialRegisterPassable):
         return self.value == other.value
 
 
-def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
+def query_osc_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
     This function will wrap `sequence` with OSC and BEL, so it should they should not be included in `sequence`.
 
@@ -184,7 +185,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
         # TODO (Mikhail): Reassess this later once I learn more about /dev/tty.
         # I figure we'd want to check the controlling tty, but that throws an error
         # indicating its an invalid file descriptor.
-        if not is_terminal_raw(sys.stdin):
+        if not is_terminal_raw(RawFileDescriptor(0)):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     var term = os.getenv("TERM")
@@ -227,7 +228,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
     # The response to the OSC query that starts with OSC and ends with BEL or ST.
     # An ESC + ST.
     # And the cursor position response, which should end with 'R'.
-    var stdin = sys.stdin
+    var stdin = RawFileDescriptor(0)
     if not stdin.isatty():
         raise Error("Failed OSC query: `stdin` is not a tty.")
 
@@ -267,7 +268,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Arr
     raise Error("Failed to read the complete response from stdin. Expected 'R' at the end.")
 
 
-def query_osc[verify: Bool = True](sequence: StringSlice) raises -> String:
+def query_osc[verify: Bool = True](sequence: StringSpan) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -289,7 +290,7 @@ def query_osc[verify: Bool = True](sequence: StringSlice) raises -> String:
     return query_osc_buffer[verify](sequence, buffer)
 
 
-def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[Byte, ...]) raises -> String:
+def query_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Array[Byte, ...]) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -313,14 +314,14 @@ def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[B
 
     comptime if verify:
         # TODO (Mikhail): Same as above, reassess later.
-        if not is_terminal_raw(sys.stdin):
+        if not is_terminal_raw(RawFileDescriptor(0)):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     # Query the terminal by writing the sequence to stdout.
     print(sequence, sep="", end="")
 
     # Read the response into the provided buffer.
-    var stdin = sys.stdin
+    var stdin = RawFileDescriptor(0)
     if not stdin.isatty():
         raise Error("Failed to query terminal: `stdin` is not a tty.")
 
@@ -332,7 +333,7 @@ def query_buffer[verify: Bool = True](sequence: StringSlice, mut buffer: Array[B
     return String(from_utf8=Span(buffer)[0 : Int(bytes_read)])
 
 
-def query[verify: Bool = True](sequence: StringSlice) raises -> String:
+def query[verify: Bool = True](sequence: StringSpan) raises -> String:
     """Queries the terminal for a specific sequence. Assumes the terminal is in raw mode.
 
     Parameters:
@@ -381,7 +382,7 @@ def get_terminal_size() raises -> Tuple[UInt16, UInt16]:
     Returns:
         A tuple containing the number of columns and rows of the terminal.
     """
-    for descriptor in [sys.stdout, sys.stdin, sys.stderr]:
+    for descriptor in [RawFileDescriptor(1), RawFileDescriptor(0), RawFileDescriptor(2)]:
         var measured = terminal_size(descriptor)
         if measured:
             return (measured.value().columns, measured.value().rows)

@@ -135,8 +135,9 @@ struct ScrollingRegion(TrivialRegisterPassable, Writable):
 
 
 @fieldwise_init
-@explicit_destroy("Calling `restore()` is required to restore the original terminal state.")
-struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
+struct TTY[mode: Mode = Mode.NONE](
+    not Deinitable else "Calling `restore()` is required to restore the original terminal state.", Movable, Writable
+):
     """Linear struct that owns the terminal state and restores it on destruction.
 
     Constructing a `TTY` captures the current terminal attributes and applies
@@ -206,7 +207,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         """
         if not sys.stdin.isatty():
             raise Error("STDIN is not a terminal.")
-        self.fd = sys.stdin
+        self.fd = RawFileDescriptor(0)
         self.original_state = tcgetattr(self.fd)
         self.state = self.original_state
 
@@ -490,7 +491,7 @@ struct TTY[mode: Mode = Mode.NONE](Deinitable where False, Movable, Writable):
         change_scrolling_region(top, bottom)
         self.scrolling_region = ScrollingRegion(top=top, bottom=bottom)
 
-    def set_window_title(self, title: StringSlice) -> None:
+    def set_window_title(self, title: StringSpan) -> None:
         """Set the terminal window title.
 
         Args:

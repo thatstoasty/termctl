@@ -2,7 +2,7 @@
 from termctl.terminal.sgr import OSC, ST
 
 
-def hyperlink(link: StringSlice, name: StringSlice) -> String:
+def hyperlink(link: StringSpan, name: StringSpan) -> String:
     """Creates a hyperlink using OSC8.
 
     Args:

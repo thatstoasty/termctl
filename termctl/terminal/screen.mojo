@@ -145,7 +145,7 @@ def delete_lines(n: UInt16) -> None:
     print(CSI, n, "M", sep="", end="")
 
 
-def set_window_title(title: StringSlice) -> None:
+def set_window_title(title: StringSpan) -> None:
     """Sets the terminal window title.
 
     Args:
@@ -208,8 +208,10 @@ def disable_alternate_screen() -> None:
 
 
 @fieldwise_init
-@explicit_destroy("Calling `disable()` is required to exit the alternate screen and restore normal terminal behavior.")
-struct AlternateScreen(Deinitable where False, Movable):
+struct AlternateScreen(
+    not Deinitable else "Calling `disable()` is required to exit the alternate screen and restore normal terminal behavior.",
+    Movable,
+):
     """Linear struct to enable the alternate screen on creation and guarantee exit on destruction."""
 
     def disable(deinit self) -> None:
@@ -339,7 +341,7 @@ struct Screen(ImplicitlyCopyable):
         reset_scrolling_region()
 
     @staticmethod
-    def set_window_title(title: StringSlice) -> None:
+    def set_window_title(title: StringSpan) -> None:
         """Sets the terminal window title.
 
         Args:

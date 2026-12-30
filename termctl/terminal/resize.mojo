@@ -22,6 +22,7 @@ selector. A wait may still return early and empty, since the signal interrupts
 """
 
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import MutPointer
 from std.memory.alloc import unsafe_alloc
@@ -131,8 +132,8 @@ struct ResizeWatcher(Movable):
         it costs a branch per resize and touches nothing.
         """
         _slot()[] = -1
-        _ = external_call["close", c_int](c_int(self.read_descriptor.value))
-        _ = external_call["close", c_int](c_int(self.write_descriptor.value))
+        _ = external_call["close", c_int](c_int(raw_fd(self.read_descriptor)))
+        _ = external_call["close", c_int](c_int(raw_fd(self.write_descriptor)))
 
     def drain(mut self) -> Bool:
         """Clears any pending notifications.
@@ -149,7 +150,7 @@ struct ResizeWatcher(Movable):
             # Matches the signature the standard library declares for `read`;
             # a symbol may only be declared one way per binary.
             var count = external_call["read", c_ssize_t](
-                self.read_descriptor.value, sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(64)
+                raw_fd(self.read_descriptor), sink.unsafe_ptr().unsafe_bitcast[NoneType](), c_size_t(64)
             )
             if count <= 0:
                 return seen

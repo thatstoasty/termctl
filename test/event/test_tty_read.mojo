@@ -1,4 +1,5 @@
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -26,7 +27,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(fd.value))
+    _ = external_call["close", c_int](c_int(raw_fd(fd)))
 
 
 def test_read_returns_byte_count() raises -> None:

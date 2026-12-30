@@ -23,6 +23,7 @@ shell reports the difference only in wording.
 """
 
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import _get_global, c_int, c_size_t, c_ssize_t, external_call
 from std.memory import ImmPointer, MutPointer
 from std.memory.alloc import unsafe_alloc
@@ -184,7 +185,7 @@ def guard_against_termination(descriptor: RawFileDescriptor, original: Termios) 
         raise Error("Cleanup sequence is too long for a termination guard")
 
     var state = _restoration()
-    state[].descriptor = Int32(descriptor.value)
+    state[].descriptor = Int32(raw_fd(descriptor))
     state[].original = original
     state[].cleanup_length = Int32(len(sequence))
     for i in range(len(sequence)):

@@ -1,5 +1,6 @@
 """A `Selector` implementation backed by the POSIX `select` system call."""
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.collections import BitSet, Set
 from std.sys import stdin
 from std.memory import MutPointer
@@ -181,13 +182,13 @@ struct SelectSelector(Movable, Selector):
                 registration failure occurs.
         """
         if events_to_monitor & Event.READ:
-            self.readers.add(Int(file_descriptor.value))
+            self.readers.add(Int(raw_fd(file_descriptor)))
 
         if events_to_monitor & Event.WRITE:
-            self.writers.add(Int(file_descriptor.value))
+            self.writers.add(Int(raw_fd(file_descriptor)))
 
-        if Int(file_descriptor.value) > self._highest_fd:
-            self._highest_fd = Int(file_descriptor.value)
+        if Int(raw_fd(file_descriptor)) > self._highest_fd:
+            self._highest_fd = Int(raw_fd(file_descriptor))
 
     def unregister(mut self, file_descriptor: RawFileDescriptor, events_to_stop: Event) raises -> None:
         """Unregister a file object.
@@ -207,14 +208,14 @@ struct SelectSelector(Movable, Selector):
         # an event mask to indicate which sets the file descriptor should be removed from.
         if events_to_stop & Event.READ:
             try:
-                self.readers.remove(Int(file_descriptor.value))
+                self.readers.remove(Int(raw_fd(file_descriptor)))
             except:
                 # Should only raise KeyError which is fine to skip.
                 pass
 
         if events_to_stop & Event.WRITE:
             try:
-                self.writers.remove(Int(file_descriptor.value))
+                self.writers.remove(Int(raw_fd(file_descriptor)))
             except:
                 # Should only raise KeyError which is fine to skip.
                 pass

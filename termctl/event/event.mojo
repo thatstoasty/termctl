@@ -639,82 +639,82 @@ struct ModifierKeyCode(Equatable, TrivialRegisterPassable, Writable):
 # ============================================================================
 
 
-__enum KeyCode(Equatable, ImplicitlyCopyable, Writable):
+union KeyCode(Equatable, ImplicitlyCopyable, Writable):
     """Represents a key.
 
     On macOS, `backspace` renders as "Delete", `delete` as "Fwd Del", and
     `enter` as "Return".
     """
 
-    case backspace
+    case backspace()
     """The Backspace key. Called Delete on macOS."""
-    case enter
+    case enter()
     """The Enter key. Called Return on macOS."""
-    case left
+    case left()
     """The Left arrow key."""
-    case right
+    case right()
     """The Right arrow key."""
-    case up
+    case up()
     """The Up arrow key."""
-    case down
+    case down()
     """The Down arrow key."""
-    case home
+    case home()
     """The Home key."""
-    case end
+    case end()
     """The End key."""
-    case page_up
+    case page_up()
     """The Page Up key."""
-    case page_down
+    case page_down()
     """The Page Down key."""
-    case tab
+    case tab()
     """The Tab key."""
-    case back_tab
+    case back_tab()
     """The Back Tab key, Shift + Tab."""
-    case delete
+    case delete()
     """The Delete key. Called Fwd Del on macOS."""
-    case insert
+    case insert()
     """The Insert key."""
-    case null
+    case null()
     """A null byte, which no key produces on its own."""
-    case esc
+    case esc()
     """The Escape key."""
-    case caps_lock
+    case caps_lock()
     """The Caps Lock key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case scroll_lock
+    case scroll_lock()
     """The Scroll Lock key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case num_lock
+    case num_lock()
     """The Num Lock key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case print_screen
+    case print_screen()
     """The Print Screen key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case pause
+    case pause()
     """The Pause key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case menu
+    case menu()
     """The Menu key.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
     been enabled.
     """
-    case keypad_begin
+    case keypad_begin()
     """The Begin key on the keypad, the 5 with Num Lock off.
 
     Only emitted if `KeyboardEnhancementFlags.DISAMBIGUATE_ESCAPE_CODES` has
@@ -746,9 +746,11 @@ __enum KeyCode(Equatable, ImplicitlyCopyable, Writable):
             char: The string whose first codepoint the key produced.
 
         Returns:
-            The character key.
+            The character key, or the null key if the string is empty.
         """
-        return Self.char(Codepoint.ord(char))
+        for codepoint in char.codepoints():
+            return Self.char(codepoint)
+        return Self.null()
 
     @staticmethod
     def from_byte(char: UInt8) -> Self:
@@ -793,59 +795,59 @@ __enum KeyCode(Equatable, ImplicitlyCopyable, Writable):
             True if both are the same kind of key, False otherwise.
         """
         match (self, other):
-            case (.backspace, .backspace):
+            case (.backspace(), .backspace()):
                 return True
-            case (.enter, .enter):
+            case (.enter(), .enter()):
                 return True
-            case (.left, .left):
+            case (.left(), .left()):
                 return True
-            case (.right, .right):
+            case (.right(), .right()):
                 return True
-            case (.up, .up):
+            case (.up(), .up()):
                 return True
-            case (.down, .down):
+            case (.down(), .down()):
                 return True
-            case (.home, .home):
+            case (.home(), .home()):
                 return True
-            case (.end, .end):
+            case (.end(), .end()):
                 return True
-            case (.page_up, .page_up):
+            case (.page_up(), .page_up()):
                 return True
-            case (.page_down, .page_down):
+            case (.page_down(), .page_down()):
                 return True
-            case (.tab, .tab):
+            case (.tab(), .tab()):
                 return True
-            case (.back_tab, .back_tab):
+            case (.back_tab(), .back_tab()):
                 return True
-            case (.delete, .delete):
+            case (.delete(), .delete()):
                 return True
-            case (.insert, .insert):
+            case (.insert(), .insert()):
                 return True
-            case (.null, .null):
+            case (.null(), .null()):
                 return True
-            case (.esc, .esc):
+            case (.esc(), .esc()):
                 return True
-            case (.caps_lock, .caps_lock):
+            case (.caps_lock(), .caps_lock()):
                 return True
-            case (.scroll_lock, .scroll_lock):
+            case (.scroll_lock(), .scroll_lock()):
                 return True
-            case (.num_lock, .num_lock):
+            case (.num_lock(), .num_lock()):
                 return True
-            case (.print_screen, .print_screen):
+            case (.print_screen(), .print_screen()):
                 return True
-            case (.pause, .pause):
+            case (.pause(), .pause()):
                 return True
-            case (.menu, .menu):
+            case (.menu(), .menu()):
                 return True
-            case (.keypad_begin, .keypad_begin):
+            case (.keypad_begin(), .keypad_begin()):
                 return True
-            case (.function, .function):
+            case (.function(_), .function(_)):
                 return True
-            case (.char, .char):
+            case (.char(_), .char(_)):
                 return True
-            case (.media, .media):
+            case (.media(_), .media(_)):
                 return True
-            case (.modifier, .modifier):
+            case (.modifier(_), .modifier(_)):
                 return True
             case _:
                 return False
@@ -882,51 +884,51 @@ __enum KeyCode(Equatable, ImplicitlyCopyable, Writable):
             writer: The writer to write the key code to.
         """
         match self:
-            case .backspace:
+            case .backspace():
                 writer.write("Backspace")
-            case .enter:
+            case .enter():
                 writer.write("Enter")
-            case .left:
+            case .left():
                 writer.write("Left")
-            case .right:
+            case .right():
                 writer.write("Right")
-            case .up:
+            case .up():
                 writer.write("Up")
-            case .down:
+            case .down():
                 writer.write("Down")
-            case .home:
+            case .home():
                 writer.write("Home")
-            case .end:
+            case .end():
                 writer.write("End")
-            case .page_up:
+            case .page_up():
                 writer.write("PageUp")
-            case .page_down:
+            case .page_down():
                 writer.write("PageDown")
-            case .tab:
+            case .tab():
                 writer.write("Tab")
-            case .back_tab:
+            case .back_tab():
                 writer.write("BackTab")
-            case .delete:
+            case .delete():
                 writer.write("Delete")
-            case .insert:
+            case .insert():
                 writer.write("Insert")
-            case .null:
+            case .null():
                 writer.write("Null")
-            case .esc:
+            case .esc():
                 writer.write("Esc")
-            case .caps_lock:
+            case .caps_lock():
                 writer.write("CapsLock")
-            case .scroll_lock:
+            case .scroll_lock():
                 writer.write("ScrollLock")
-            case .num_lock:
+            case .num_lock():
                 writer.write("NumLock")
-            case .print_screen:
+            case .print_screen():
                 writer.write("PrintScreen")
-            case .pause:
+            case .pause():
                 writer.write("Pause")
-            case .menu:
+            case .menu():
                 writer.write("Menu")
-            case .keypad_begin:
+            case .keypad_begin():
                 writer.write("KeypadBegin")
             case .function(number):
                 writer.write("F", number)
@@ -989,7 +991,7 @@ struct MouseButton(Equatable, TrivialRegisterPassable, Writable):
 # ==========================================================================
 
 
-__enum MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
+union MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
     """Represents the kind of mouse event that occurred (press, release, drag, move, or scroll)."""
 
     case press(MouseButton)
@@ -998,15 +1000,15 @@ __enum MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
     """Released mouse button, carrying the button that was released."""
     case drag(MouseButton)
     """Moved the mouse cursor while pressing the carried button."""
-    case moved
+    case moved()
     """Moved the mouse cursor while not pressing a mouse button."""
-    case scroll_down
+    case scroll_down()
     """Scrolled mouse wheel downwards (towards the user)."""
-    case scroll_up
+    case scroll_up()
     """Scrolled mouse wheel upwards (away from the user)."""
-    case scroll_left
+    case scroll_left()
     """Scrolled mouse wheel left (mostly on a laptop touchpad)."""
-    case scroll_right
+    case scroll_right()
     """Scrolled mouse wheel right (mostly on a laptop touchpad)."""
 
     def __eq__(self, other: Self) -> Bool:
@@ -1025,15 +1027,15 @@ __enum MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
                 return left == right
             case (.drag(left), .drag(right)):
                 return left == right
-            case (.moved, .moved):
+            case (.moved(), .moved()):
                 return True
-            case (.scroll_down, .scroll_down):
+            case (.scroll_down(), .scroll_down()):
                 return True
-            case (.scroll_up, .scroll_up):
+            case (.scroll_up(), .scroll_up()):
                 return True
-            case (.scroll_left, .scroll_left):
+            case (.scroll_left(), .scroll_left()):
                 return True
-            case (.scroll_right, .scroll_right):
+            case (.scroll_right(), .scroll_right()):
                 return True
             case _:
                 return False
@@ -1051,15 +1053,15 @@ __enum MouseEventKind(Equatable, ImplicitlyCopyable, Writable):
                 writer.write("Release(", button, ")")
             case .drag(button):
                 writer.write("Drag(", button, ")")
-            case .moved:
+            case .moved():
                 writer.write("Moved")
-            case .scroll_down:
+            case .scroll_down():
                 writer.write("ScrollDown")
-            case .scroll_up:
+            case .scroll_up():
                 writer.write("ScrollUp")
-            case .scroll_left:
+            case .scroll_left():
                 writer.write("ScrollLeft")
-            case .scroll_right:
+            case .scroll_right():
                 writer.write("ScrollRight")
 
 
@@ -1203,7 +1205,7 @@ struct KeyEvent(Equatable, ImplicitlyCopyable, Writable):
         """
         # TODO: Find a better way than allocating another string.
         match self.code:
-            case .char:
+            case .char(_):
                 if self.modifiers.contains(KeyModifiers.SHIFT):
                     var temp = String(self.code)
                     writer.write(temp.upper())
@@ -1243,12 +1245,12 @@ struct Resize(Equatable, TrivialRegisterPassable, Writable):
 # ==========================================================================
 
 
-__enum Event(Equatable, ImplicitlyCopyable, Writable):
+union Event(Equatable, ImplicitlyCopyable, Writable):
     """Represents an event."""
 
-    case focus_gained
+    case focus_gained()
     """The terminal gained focus."""
-    case focus_lost
+    case focus_lost()
     """The terminal lost focus."""
     case key(KeyEvent)
     """A single key event with additional pressed modifiers."""
@@ -1258,14 +1260,14 @@ __enum Event(Equatable, ImplicitlyCopyable, Writable):
     """A string that was pasted, only emitted if bracketed paste is enabled."""
     case resize(Resize)
     """A resize event with the new dimensions. These can occur in batches."""
-    case suspend
+    case suspend()
     """The application is about to be suspended, by Ctrl+Z or `SIGTSTP`.
 
     The terminal has already been restored by the time this arrives, so the
     shell the user is dropped back into behaves normally. An application that
     enabled features beyond raw mode should note that they are now off.
     """
-    case resume
+    case resume()
     """The application has been resumed after a suspend.
 
     Raw mode has been restored, but nothing else has: an application should
@@ -1283,9 +1285,9 @@ __enum Event(Equatable, ImplicitlyCopyable, Writable):
             True if both are the same event, False otherwise.
         """
         match (self, other):
-            case (.focus_gained, .focus_gained):
+            case (.focus_gained(), .focus_gained()):
                 return True
-            case (.focus_lost, .focus_lost):
+            case (.focus_lost(), .focus_lost()):
                 return True
             case (.key(left), .key(right)):
                 return left == right
@@ -1295,9 +1297,9 @@ __enum Event(Equatable, ImplicitlyCopyable, Writable):
                 return left == right
             case (.resize(left), .resize(right)):
                 return left == right
-            case (.suspend, .suspend):
+            case (.suspend(), .suspend()):
                 return True
-            case (.resume, .resume):
+            case (.resume(), .resume()):
                 return True
             case _:
                 return False
@@ -1309,9 +1311,9 @@ __enum Event(Equatable, ImplicitlyCopyable, Writable):
             writer: The writer to write the string representation to.
         """
         match self:
-            case .focus_gained:
+            case .focus_gained():
                 writer.write("FocusGained")
-            case .focus_lost:
+            case .focus_lost():
                 writer.write("FocusLost")
             case .key(event):
                 writer.write(event)
@@ -1321,9 +1323,9 @@ __enum Event(Equatable, ImplicitlyCopyable, Writable):
                 writer.write(content)
             case .resize(size):
                 writer.write(size)
-            case .suspend:
+            case .suspend():
                 writer.write("Suspend")
-            case .resume:
+            case .resume():
                 writer.write("Resume")
 
     def write_repr_to(self, mut writer: Some[Writer]):

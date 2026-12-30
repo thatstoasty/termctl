@@ -1,4 +1,5 @@
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.ffi import c_int, external_call, get_errno
 from std.testing import TestSuite, assert_equal, assert_true
 from std.time import perf_counter_ns
@@ -43,7 +44,7 @@ def _close(fd: RawFileDescriptor):
     Args:
         fd: The file descriptor to close.
     """
-    _ = external_call["close", c_int](c_int(fd.value))
+    _ = external_call["close", c_int](c_int(raw_fd(fd)))
 
 
 def test_kqueue_selector_lifecycle() raises -> None:
@@ -85,8 +86,8 @@ def test_kqueue_registration_does_not_consume_readiness() raises -> None:
 
         var ready = selector.select(0)
         assert_equal(len(ready), 1)
-        assert_true(Int(read_fd.value) in ready)
-        assert_true(Bool(ready[Int(read_fd.value)] & Event.READ))
+        assert_true(Int(raw_fd(read_fd)) in ready)
+        assert_true(Bool(ready[Int(raw_fd(read_fd))] & Event.READ))
 
         selector.close()
         _close(read_fd)

@@ -115,8 +115,10 @@ struct Mouse(Movable):
 
 
 @fieldwise_init
-@explicit_destroy("Calling `disable()` is required to disable mouse capture and restore normal terminal behavior.")
-struct MouseCapture(Deinitable where False, Movable):
+struct MouseCapture(
+    not Deinitable else "Calling `disable()` is required to disable mouse capture and restore normal terminal behavior.",
+    Movable,
+):
     """Linear struct to enable mouse capture on creation and guarantee disable on destruction."""
 
     def disable(deinit self) -> None:

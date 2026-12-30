@@ -19,10 +19,10 @@ def disable_focus_change() -> None:
 
 
 @fieldwise_init
-@explicit_destroy(
-    "Calling `disable()` is required to disable focus change tracking and restore normal terminal behavior."
-)
-struct FocusChange(Deinitable where False, Movable):
+struct FocusChange(
+    not Deinitable else "Calling `disable()` is required to disable focus change tracking and restore normal terminal behavior.",
+    Movable,
+):
     """Linear struct to enable focus change tracking on creation and guarantee disable on destruction."""
 
     @staticmethod

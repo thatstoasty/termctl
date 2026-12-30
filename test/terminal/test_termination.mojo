@@ -74,7 +74,7 @@ def test_the_cursor_is_shown_last() raises:
     # on a buffer the user is about to stop looking at.
     var show = CLEANUP_SEQUENCE.find("[?25h")
     var leave = CLEANUP_SEQUENCE.find("[?1049l")
-    assert_true(leave < show)
+    assert_true(leave.value() < show.value())
 
 
 def main() raises:

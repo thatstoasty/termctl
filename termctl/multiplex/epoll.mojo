@@ -12,6 +12,7 @@ fail -- which would break `app < input.txt` -- this selector reports such a
 descriptor as ready on every call, which is what `select` and `poll` do too.
 """
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std.collections import Dict, List
 from std.ffi import c_int, external_call, get_errno, ErrNo
 from std.sys import CompilationTarget
@@ -149,8 +150,8 @@ def _timeout_milliseconds(timeout: Optional[Int]) -> c_int:
     if microseconds <= 0:
         return 0
     var milliseconds = (microseconds + 999) // 1000
-    if milliseconds > Int(Int32.MAX):
-        return c_int(Int32.MAX)
+    if milliseconds > Int(Int32.max):
+        return c_int(Int32.max)
     return c_int(milliseconds)
 
 
@@ -288,7 +289,7 @@ struct EpollSelector(Movable, Selector):
             Error: If `epoll_ctl()` fails for a reason other than the
                 descriptor being a regular file.
         """
-        var fd = Int(file_descriptor.value)
+        var fd = Int(raw_fd(file_descriptor))
         if fd in self.always_ready:
             self.always_ready[fd] |= events_to_monitor
             return
@@ -320,7 +321,7 @@ struct EpollSelector(Movable, Selector):
             Error: If `epoll_ctl()` fails for a reason other than the
                 descriptor having been closed.
         """
-        var fd = Int(file_descriptor.value)
+        var fd = Int(raw_fd(file_descriptor))
         if fd in self.always_ready:
             var remaining = Event(self.always_ready[fd].value & ~events_to_stop.value)
             if remaining:

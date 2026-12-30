@@ -17,9 +17,9 @@ from termctl.event.event import (
 
 
 def test_key_code_equality() raises:
-    var up = KeyCode.up
-    var up2 = KeyCode.up
-    var left = KeyCode.left
+    var up = KeyCode.up()
+    var up2 = KeyCode.up()
+    var left = KeyCode.left()
 
     testing.assert_equal(up, up2, msg="KeyCodes with the same type and value should be equal")
     testing.assert_not_equal(up, left, msg="KeyCodes with different types should not be equal")
@@ -76,9 +76,9 @@ def test_media_modifier_key_code_equality() raises:
 
 
 def test_keycode_is_same_type() raises:
-    var backspace = KeyCode.backspace
-    var up = KeyCode.up
-    var up2 = KeyCode.up
+    var backspace = KeyCode.backspace()
+    var up = KeyCode.up()
+    var up2 = KeyCode.up()
     testing.assert_true(up.is_same_type(up2), msg="Same key variant should be same type")
     testing.assert_false(up.is_same_type(backspace), msg="Different key variants should not be same type")
 
@@ -119,13 +119,13 @@ def test_mouse_event_kind_equality() raises:
     var drag = MouseEventKind.drag(MouseButton.Left)
     testing.assert_equal(drag, MouseEventKind.drag(MouseButton.Left), msg="Drags should be equal")
 
-    testing.assert_equal(MouseEventKind.moved, MouseEventKind.moved, msg="Moved should be equal")
-    testing.assert_equal(MouseEventKind.scroll_down, MouseEventKind.scroll_down, msg="ScrollDown should be equal")
-    testing.assert_equal(MouseEventKind.scroll_up, MouseEventKind.scroll_up, msg="ScrollUp should be equal")
-    testing.assert_equal(MouseEventKind.scroll_left, MouseEventKind.scroll_left, msg="ScrollLeft should be equal")
-    testing.assert_equal(MouseEventKind.scroll_right, MouseEventKind.scroll_right, msg="ScrollRight should be equal")
+    testing.assert_equal(MouseEventKind.moved(), MouseEventKind.moved(), msg="Moved should be equal")
+    testing.assert_equal(MouseEventKind.scroll_down(), MouseEventKind.scroll_down(), msg="ScrollDown should be equal")
+    testing.assert_equal(MouseEventKind.scroll_up(), MouseEventKind.scroll_up(), msg="ScrollUp should be equal")
+    testing.assert_equal(MouseEventKind.scroll_left(), MouseEventKind.scroll_left(), msg="ScrollLeft should be equal")
+    testing.assert_equal(MouseEventKind.scroll_right(), MouseEventKind.scroll_right(), msg="ScrollRight should be equal")
     testing.assert_not_equal(
-        MouseEventKind.scroll_up, MouseEventKind.scroll_down, msg="Opposite scrolls should not be equal"
+        MouseEventKind.scroll_up(), MouseEventKind.scroll_down(), msg="Opposite scrolls should not be equal"
     )
 
 
@@ -136,9 +136,9 @@ def test_event_equality() raises:
         key, Event.key(KeyEvent(KeyCode.from_string("b"))), msg="Different key events should not be equal"
     )
 
-    testing.assert_equal(Event.focus_gained, Event.focus_gained, msg="FocusGained should equal itself")
-    testing.assert_not_equal(Event.focus_gained, Event.focus_lost, msg="Focus events should not be equal")
-    testing.assert_not_equal(Event.suspend, Event.resume, msg="Suspend and resume should not be equal")
+    testing.assert_equal(Event.focus_gained(), Event.focus_gained(), msg="FocusGained should equal itself")
+    testing.assert_not_equal(Event.focus_gained(), Event.focus_lost(), msg="Focus events should not be equal")
+    testing.assert_not_equal(Event.suspend(), Event.resume(), msg="Suspend and resume should not be equal")
 
     testing.assert_equal(Event.paste("hi"), Event.paste("hi"), msg="Pastes of the same text should be equal")
     testing.assert_not_equal(Event.paste("hi"), Event.paste("ho"), msg="Pastes of different text should not be equal")
@@ -150,13 +150,13 @@ def test_event_equality() raises:
 
 
 def test_event_accessors() raises:
-    var key = Event.key(KeyEvent(KeyCode.up))
+    var key = Event.key(KeyEvent(KeyCode.up()))
     testing.assert_true(key.is_key_press(), msg="A key event defaults to a press")
     testing.assert_false(key.is_key_release(), msg="A press is not a release")
     testing.assert_true(key.as_key_event().__bool__(), msg="A key event should be readable as one")
     testing.assert_false(key.as_mouse_event().__bool__(), msg="A key event is not a mouse event")
 
-    testing.assert_false(Event.focus_gained.is_key_press(), msg="Focus is not a key press")
+    testing.assert_false(Event.focus_gained().is_key_press(), msg="Focus is not a key press")
     testing.assert_equal(Event.paste("text").as_paste_event().value(), "text", msg="Paste content should round-trip")
 
     var size = Event.resize(Resize(80, 24)).as_resize_event().value()

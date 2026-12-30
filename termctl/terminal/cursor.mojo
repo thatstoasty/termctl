@@ -289,7 +289,7 @@ struct Cursor:
         restore_cursor_position()
 
     @staticmethod
-    def set_color(color: Color, *, initial_color: Color = Color.ascii) raises -> CursorColor:
+    def set_color(color: Color, *, initial_color: Color = Color.ascii()) raises -> CursorColor:
         """Sets the cursor color and returns a `CursorColor` instance, which will reset the cursor color to its original value on destruction.
 
         Terminal must be in raw mode to query the initial color.
@@ -306,7 +306,7 @@ struct Cursor:
         """
         var original_color: Color
         match initial_color:
-            case .ascii:
+            case .ascii():
                 original_color = get_cursor_color()
             case _:
                 original_color = initial_color
@@ -324,8 +324,9 @@ def set_cursor_color(color: Color) -> None:
 
 
 @fieldwise_init
-@explicit_destroy("Calling `reset()` is required to reset the cursor color to its original value.")
-struct CursorColor(Deinitable where False, Movable):
+struct CursorColor(
+    not Deinitable else "Calling `reset()` is required to reset the cursor color to its original value.", Movable
+):
     """Linear struct that restores the cursor's original color on destruction."""
 
     var original_color: Color
