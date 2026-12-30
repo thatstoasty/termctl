@@ -324,7 +324,9 @@ def set_cursor_color(color: Color) -> None:
 
 
 @fieldwise_init
-struct CursorColor(not Deinitable else "Calling `reset()` is required to reset the cursor color to its original value.", Movable):
+struct CursorColor(
+    not Deinitable else "Calling `reset()` is required to reset the cursor color to its original value.", Movable
+):
     """Linear struct that restores the cursor's original color on destruction."""
 
     var original_color: Color

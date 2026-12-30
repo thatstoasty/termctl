@@ -24,7 +24,10 @@ def disable_bracketed_paste() -> None:
 
 
 @fieldwise_init
-struct BracketedPaste(not Deinitable else "Calling `disable()` is required to disable bracketed paste and restore normal terminal behavior.", Movable):
+struct BracketedPaste(
+    not Deinitable else "Calling `disable()` is required to disable bracketed paste and restore normal terminal behavior.",
+    Movable,
+):
     """Linear struct to enable bracketed paste on creation and guarantee disable on destruction."""
 
     @staticmethod

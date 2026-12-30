@@ -207,7 +207,7 @@ struct TTY[mode: Mode = Mode.NONE](
         """
         if not sys.stdin.isatty():
             raise Error("STDIN is not a terminal.")
-        self.fd = sys.stdin._value
+        self.fd = RawFileDescriptor(0)
         self.original_state = tcgetattr(self.fd)
         self.state = self.original_state
 

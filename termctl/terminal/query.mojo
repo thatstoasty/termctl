@@ -4,6 +4,7 @@
 - https://github.com/muesli/termenv/tree/master
 """
 from std.io import RawFileDescriptor
+from termios import raw_fd
 from std import os
 from std import sys
 from std.collections import BitSet, Array
@@ -61,7 +62,7 @@ def _select(
         List of (key, events) for ready file objects
         `events` is a bitwise mask of `EVENT_READ`|`EVENT_WRITE`.
     """
-    readers.set(Int(file_descriptor._value))
+    readers.set(Int(raw_fd(file_descriptor)))
 
     # `None` becomes a null `struct timeval *`, which blocks in the kernel until
     # the descriptor is ready. Previously it became a zero timeout, which polls.
@@ -73,18 +74,18 @@ def _select(
         tv = TimeValue(Int64(micros // 1_000_000), Int64(micros % 1_000_000))
 
     _ = select(
-        Int32(file_descriptor._value + 1),
+        Int32(raw_fd(file_descriptor) + 1),
         readers,
         writers,
         exceptions,
         tv^,
     )
 
-    if readers.test(Int(file_descriptor._value)):
-        readers.clear(Int(file_descriptor._value))
+    if readers.test(Int(raw_fd(file_descriptor))):
+        readers.clear(Int(raw_fd(file_descriptor)))
         return 0 | EVENT_READ
 
-    readers.clear(Int(file_descriptor._value))
+    readers.clear(Int(raw_fd(file_descriptor)))
     return 0
 
 
@@ -184,7 +185,7 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Arra
         # TODO (Mikhail): Reassess this later once I learn more about /dev/tty.
         # I figure we'd want to check the controlling tty, but that throws an error
         # indicating its an invalid file descriptor.
-        if not is_terminal_raw(sys.stdin._value):
+        if not is_terminal_raw(RawFileDescriptor(0)):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     var term = os.getenv("TERM")
@@ -227,17 +228,17 @@ def query_osc_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Arra
     # The response to the OSC query that starts with OSC and ends with BEL or ST.
     # An ESC + ST.
     # And the cursor position response, which should end with 'R'.
-    var stdin = sys.stdin
+    var stdin = RawFileDescriptor(0)
     if not stdin.isatty():
         raise Error("Failed OSC query: `stdin` is not a tty.")
 
     var state = OSCParseState.RESPONSE_START_SEARCH
     while total_bytes_read < buffer.length:
         # Wait for input from the tty.
-        wait_for_input(stdin._value)
+        wait_for_input(stdin)
 
         var buf = Span(buffer)[total_bytes_read:]  # Unused slice of buffer.
-        var bytes_read = stdin._value.read_bytes(buf)
+        var bytes_read = stdin.read_bytes(buf)
 
         if bytes_read == 0:
             raise Error("EOF")
@@ -313,19 +314,19 @@ def query_buffer[verify: Bool = True](sequence: StringSpan, mut buffer: Array[By
 
     comptime if verify:
         # TODO (Mikhail): Same as above, reassess later.
-        if not is_terminal_raw(sys.stdin._value):
+        if not is_terminal_raw(RawFileDescriptor(0)):
             raise Error("Terminal must be in raw mode to query OSC sequences.")
 
     # Query the terminal by writing the sequence to stdout.
     print(sequence, sep="", end="")
 
     # Read the response into the provided buffer.
-    var stdin = sys.stdin
+    var stdin = RawFileDescriptor(0)
     if not stdin.isatty():
         raise Error("Failed to query terminal: `stdin` is not a tty.")
 
-    wait_for_input(stdin._value)
-    var bytes_read = stdin._value.read_bytes(buffer)
+    wait_for_input(stdin)
+    var bytes_read = stdin.read_bytes(buffer)
     if bytes_read == 0:
         raise Error("EOF")
 
@@ -381,7 +382,7 @@ def get_terminal_size() raises -> Tuple[UInt16, UInt16]:
     Returns:
         A tuple containing the number of columns and rows of the terminal.
     """
-    for descriptor in [sys.stdout._value, sys.stdin._value, sys.stderr._value]:
+    for descriptor in [RawFileDescriptor(1), RawFileDescriptor(0), RawFileDescriptor(2)]:
         var measured = terminal_size(descriptor)
         if measured:
             return (measured.value().columns, measured.value().rows)

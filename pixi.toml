@@ -1,7 +1,7 @@
 [workspace]
 description = "Terminal IO Toolkit."
 authors = ["Mikhail Tavarez <miktavarez@gmail.com>"]
-channels = ["conda-forge", "https://conda.modular.com/max"]
+channels = ["https://conda.modular.com/max", "https://forge.mojolang.org", "conda-forge"]
 platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
 license = "MIT"
 license-file = "LICENSE"
@@ -23,15 +23,15 @@ format = [{ task = "mojo_format" }]
 
 [package]
 name = "termctl"
-version = "0.3.0"
+version = "0.4.0"
 
 [package.build]
-backend = { name = "pixi-build-mojo", version = "0.*" }
+backend = { name = "pixi-build-mojo", version = ">=0.2.10.20261221", channels = ["https://prefix.dev/pixi-build-backends", "conda-forge"] }
 
 [dependencies]
 mojo = ">=1.3.0,<1.4.0"
 termios = { git = "https://github.com/thatstoasty/mojo-termios.git", branch = "1.3.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", branch = "1.3.0" }
+mist = ">=0.4.6,<0.5"
 
 [package.host-dependencies]
 mojo-compiler = ">=1.3.0,<1.4.0"
@@ -39,9 +39,9 @@ mojo-compiler = ">=1.3.0,<1.4.0"
 [package.build-dependencies]
 mojo-compiler = ">=1.3.0,<1.4.0"
 termios = { git = "https://github.com/thatstoasty/mojo-termios.git", branch = "1.3.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", branch = "1.3.0" }
+mist = ">=0.4.6,<0.5"
 
 [package.run-dependencies]
 mojo-compiler = ">=1.3.0,<1.4.0"
 termios = { git = "https://github.com/thatstoasty/mojo-termios.git", branch = "1.3.0" }
-mist = { git = "https://github.com/thatstoasty/mist.git", branch = "1.3.0" }
+mist = ">=0.4.6,<0.5"
